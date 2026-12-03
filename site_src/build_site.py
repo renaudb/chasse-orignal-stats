@@ -318,6 +318,11 @@ def load(db: str):
     return units, periods, draw, summary, overall, rates, products, plan
 
 
+def prod_season_of(products: dict, code: str):
+    """Season of a reserve's per-product results, if any."""
+    return products[code][0][0] if products.get(code) else None
+
+
 def natural(key: str) -> list:
     """Sort key that puts sector 2 before sector 10."""
     return [int(x) if x.isdigit() else x for x in re.split(r"(\d+)", key)]
@@ -331,6 +336,42 @@ def plan_keys(label: str, keys) -> list[str]:
         base = lambda ts: {re.sub(r"[A-Z]+$", "", t) for t in ts}
         found = [k for k in keys if base(tokens(k)) & want]
     return sorted(found, key=natural)
+
+
+def lodging_family(t: str) -> set[str]:
+    """Accommodation families used to match a draw code to sector results (a guided or Modik chalet is still a chalet)."""
+    return {"Camping": {"camping"}, "Rustic camp": {"camp"}, "Chalet/camping": {"chalet", "camping"}}.get(t, {"chalet"})
+
+
+def weapon_family(text: str | None) -> str:
+    """Weapon family of a draw code description or a unit's weapon value."""
+    t = (text or "").lower()
+    if "arc" in t or "bow" in t or "arbal" in t:
+        return "bow"
+    if "poudre" in t or "muzzle" in t or "bouche" in t or "fusil" in t:
+        return "muzzle"
+    return "any" if t == "mixed" else "rifle"
+
+
+def estimate_success(pl: dict, sectors: dict, since: int = 2023):
+    """Estimated success of a draw code: each of its plan sectors' success over the recent seasons, for the
+    code's accommodation and weapon, weighted by the stays the plan offers there.
+
+    Falls back to all the sector's offers when none match. Returns (success %, groups behind it) or (None, 0).
+    """
+    fam = lodging_family(acc_type(pl["desc"]))
+    wpn = weapon_family(pl["desc"])
+    num = den = groups = 0
+    for label, stays, _ in pl["sectors"]:
+        us = [u for k in plan_keys(label, sectors) for u in sectors[k] if u["season"] >= since and u["groups"]]
+        match = [u for u in us if lodging_family(u["type"]) & fam and weapon_family(u["weapon"]) in (wpn, "any")]
+        g, m, _ = agg(match or us)
+        if g:
+            w = max(stays, 1)
+            num += w * m / g
+            den += w
+            groups += g
+    return (100 * num / den, groups) if den else (None, 0)
 
 
 def odds_cell(ys: dict, y: int) -> str:
@@ -637,6 +678,53 @@ les tarifs, les modalités d'inscription et les secteurs offerts doivent être c
             for plabel, _, _ in pl["sectors"]:
                 for k in plan_keys(plabel, sectors):
                     sector_codes[k].append((pcode, pl["desc"], pl["winners"], dun_res.get(pcode)))
+        # per-code summary at the top of the page: estimated success, draw odds, and their product
+        top_rows = []
+        for (pcode, label, typ), ys in dp.items():
+            pl = plan.get(pcode)
+            est, eg = estimate_success(pl, sectors) if pl else (None, 0)
+            a = sum(v[0] for y, v in ys.items() if y in (2024, 2025))
+            w = sum(v[1] for y, v in ys.items() if y in (2024, 2025))
+            odds = a / w if w else None
+            per_app = odds * 100 / est if odds and est else None
+            nsec = len(pl["sectors"]) if pl else 0
+            top_rows.append((per_app or 1e9, odds or 1e9,
+                f'<tr><td><code>{esc(pcode)}</code></td><td class="wrap">{esc(pl["desc"] if pl else label.title())}</td><td>{esc(TYPE_FR[typ])}</td>'
+                f'<td class="num" data-v="{nsec}">{nsec or pct(None)}</td>'
+                f'<td class="num" data-v="{est if est is not None else -1}">{pct(est)}{bar(est, eg)}</td>'
+                f'<td class="num" data-v="{odds or 99999}">{("1 sur " + nf(odds, 1)) if odds else (pct(None) if not w and not a else "aucun gagnant")}</td>'
+                f'<td class="num" data-v="{per_app or 99999}"><strong>{("1 sur " + nf(per_app, 0)) if per_app else pct(None)}</strong></td></tr>'))
+        for pcode, pl in dun_plan.items():
+            r = dun_res.get(pcode)
+            sp = float(r[8]) if r else None
+            top_rows.append((-(sp or 0), 0,
+                f'<tr><td><code>{esc(pcode)}</code></td><td class="wrap">{esc(pl["desc"])}</td><td class="num">{nf(pl["winners"])}</td>'
+                f'<td class="num" data-v="{len(pl["sectors"])}">{len(pl["sectors"])}</td>'
+                f'<td class="num" data-v="{sp if sp is not None else -1}">{pct(sp)}{bar(sp, r[7] if r else None)}</td></tr>'))
+        top_rows = [r for *_, r in sorted(top_rows, key=lambda t: (t[0], t[1]))]
+        if dun_plan:
+            top_html = (f'<h2>Par code d\'inscription</h2><p>Succès de chaque code à la saison {prod_season_of(products, code)} (orignaux ÷ possibilités), '
+                        f'avec les groupes et le nombre de secteurs offerts en {plan_season}. La {esc(other["manager"])} ne publie pas le nombre de demandes à son tirage : '
+                        'il n\'y a donc pas de cote.</p><div class="table-wrap"><table class="sortable"><thead><tr><th>Code</th><th>Forfait</th>'
+                        f'<th class="num">Groupes {plan_season}</th><th class="num">Secteurs</th><th class="num">Succès</th></tr></thead><tbody>'
+                        + "".join(top_rows) + '</tbody></table></div><p class="small"><a href="#tirage">Détail par code (récolte, secteurs) ↓</a></p>')
+        elif top_rows:
+            top_html = ('<h2>Par code de tirage</h2>'
+                        '<p>Pour chaque code : la cote du tirage (demandes valides ÷ gagnants, 2024 et 2025 cumulés), le succès estimé et la chance qu\'une demande '
+                        f'se termine par un orignal (cote ÷ succès). Le succès estimé est celui des secteurs du code dans le plan {plan_season}, de 2023 à 2026, '
+                        'pour le même type d\'hébergement et d\'arme, pondéré par le nombre de séjours offerts dans chaque secteur. C\'est une estimation : '
+                        'les rapports de chasse ne donnent pas le succès par code. Un groupe double compte pour deux groupes, comme dans les rapports de la Sépaq. '
+                        'Une barre pâle signale une estimation fondée sur moins de 30 groupes. Triés de la meilleure à la pire chance.</p>'
+                        '<div class="table-wrap"><table class="sortable"><thead><tr><th>Code</th><th>Produit</th><th>Hébergement</th>'
+                        f'<th class="num">Secteurs {plan_season}</th><th class="num">Succès estimé</th><th class="num">Cote 2024–2025</th><th class="num">Orignal par demande</th></tr></thead><tbody>'
+                        + "".join(top_rows) + '</tbody></table></div><p class="small"><a href="#tirage">Détail par code (demandes, gagnants, secteurs) ↓</a></p>')
+        elif code == "duc":
+            top_html = ('<h2>Tirage au sort</h2><p>La TERFA tire au sort par type de chasse (arme à feu en groupe simple ou double, arc et arbalète, '
+                        'chasse familiale, arme à chargement par la bouche, orignal et cerf), et non par zone : les gagnants choisissent leur zone et leurs dates '
+                        'quand on les appelle, selon leur rang. Elle ne publie ni le nombre de demandes ni le succès par type de chasse : '
+                        'il n\'y a donc pas de cote ni de succès par code. Voir le <a href="https://www.terfa.ca/fr/tirages-au-sort/">tirage de la TERFA</a>.</p>')
+        else:
+            top_html = ""
         sec_rows = []
         for key, us in sorted(sectors.items(), key=lambda kv: natural(kv[0])):
             g, m, s = agg(us)
@@ -717,6 +805,7 @@ les tarifs, les modalités d'inscription et les secteurs offerts doivent être c
 {'' if other else f'''<div class="kpi"><div class="v">{'1 sur ' + nf(st['per_app']) if st['per_app'] else '—'}</div><div class="l">orignal par demande (2024–2025)</div></div>'''}
 </div>
 <div class="panel"><h3 style="margin-top:0">Cartes et documents</h3><div class="doc-list">{docs_html}</div></div>
+{top_html}
 <h2>{unit_cap}s de chasse</h2>
 <p>{'Un secteur regroupe toutes ses offres (hébergement, arme, groupe simple ou double). ' if not other else ''}Cliquez sur {'une zone' if unit_fr == 'zone' else 'un secteur'} pour le détail par saison{' et par période de chasse' if code != 'dun' else ''}.
 Les cartes s'ouvrent dans un nouvel onglet, sur le site du gestionnaire.</p>
