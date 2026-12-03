@@ -1,4 +1,4 @@
-"""Build a static French website of Sépaq moose hunting statistics and draw odds.
+"""Build a static French website of moose hunting statistics and Sépaq draw odds for Québec wildlife reserves.
 
 Reads the DuckDB database built by loader/load_sepaq_moose.py, load_season_summary.py
 and load_draw_odds.py, plus site_src/maps.json (the moose map documents listed on
@@ -47,8 +47,31 @@ REGION = {"ash": "Saguenay–Lac-Saint-Jean", "chc": "Gaspésie", "lau": "Capita
           "lvy": "Abitibi-Témiscamingue et Outaouais", "mas": "Mauricie et Lanaudière", "mat": "Bas-Saint-Laurent",
           "pal": "Outaouais et Laurentides", "spc": "Côte-Nord", "pod": "Gaspésie", "por": "Capitale-Nationale",
           "rim": "Bas-Saint-Laurent", "rom": "Lanaudière", "stm": "Mauricie"}
+# Reserves not run by Sépaq: who runs them, where their documents are, and how success is counted.
+OTHER = {
+    "duc": dict(manager="TERFA", manager_url="https://www.terfa.ca/",
+                stats_url="https://www.terfa.ca/fr/chasse/carte-et-statistiques-de-chasse/",
+                docs_url="https://www.terfa.ca/fr/documentation/#CartesChasse",
+                unit="zone", measure="orignaux récoltés ÷ groupes, toutes chasses confondues",
+                note="La réserve faunique Duchénier est gérée par la TERFA, pas par la Sépaq. Elle publie une saison à la fois, "
+                     "par zone et par période : seule la saison 2026 est disponible en détail. Le rapport ne donne pas le nombre "
+                     "de groupes par zone ; il est déduit de la récolte et du taux de succès de chaque zone (109 au total, alors "
+                     "que le rapport en compte 108). Les taux des saisons précédentes sont ceux que la TERFA publie."),
+    "dun": dict(manager="CGRMP", manager_url="https://duniere.com/",
+                stats_url="https://duniere.com/fr/la-chasse-informations/statistiques.html",
+                docs_url="https://duniere.com/fr/la-chasse-informations/cartes-de-secteur.html",
+                unit="secteur", measure="orignaux abattus ÷ possibilités (places de chasse vendues)",
+                note="La réserve faunique de Dunière est gérée par la Corporation de gestion des rivières Matapédia et Patapédia "
+                     "(CGRMP), pas par la Sépaq. Son succès se calcule sur les possibilités (places de chasse vendues, 250 par "
+                     "saison) plutôt que sur les groupes, et inclut les doubles abats et les méprises ; il peut donc dépasser "
+                     "100 % dans un secteur. En 2026, 237 des 250 places ont été occupées. Le tirage au sort de Dunière ne publie "
+                     "pas de cotes."),
+}
+SHORT.update(duc="Duchénier", dun="Dunière")
+FULL.update(duc="Réserve faunique Duchénier", dun="Réserve faunique de Dunière")
+REGION.update(duc="Bas-Saint-Laurent", dun="Bas-Saint-Laurent (Matapédia)")
 PLAN = {"european": "Plan européen", "american": "Plan américain", "european_guided": "Plan européen guidé"}
-WEAPON = {"rifle": "Arme à feu", "firearm": "Arme à feu", "muzzleloader": "Arme à chargement par la bouche",
+WEAPON = {"rifle": "Arme à feu", "firearm": "Arme à feu", "mixed": "Toutes armes", "muzzleloader": "Arme à chargement par la bouche",
           "bow_crossbow": "Arc ou arbalète", None: "—"}
 TYPE_FR = {"Chalet": "Chalet", "Chalet Modik": "Chalet Modik", "Chalet/camping": "Chalet ou camping",
            "Camping": "Camping", "Rustic camp": "Camp rustique", "Inn (auberge)": "Auberge",
@@ -188,16 +211,34 @@ def page(title: str, body: str, depth: int, current: str = "", hero: str = "") -
 {body}
 </main>
 <footer class="site-footer"><div class="inner">
-<p>Site indépendant, non affilié à la Sépaq. Les données proviennent des documents publics publiés par la Sépaq sur
-<a href="https://www.sepaq.com/fr/destinations/cartes-documents">sepaq.com</a> : statistiques de chasse à l'orignal
-par réserve (saisons 2023 à 2026), sommaire de participation au tirage (2024 et 2025) et cartes des secteurs de chasse.
-Vérifiez toujours l'information auprès de la Sépaq avant de planifier un séjour.</p>
+<p>Site indépendant, non affilié à la Sépaq, à la TERFA ni à la CGRMP. Les données proviennent des documents publics publiés sur
+<a href="https://www.sepaq.com/fr/destinations/cartes-documents">sepaq.com</a>, <a href="https://www.terfa.ca/">terfa.ca</a>
+(réserve faunique Duchénier) et <a href="https://duniere.com/">duniere.com</a> (réserve faunique de Dunière) : statistiques de chasse
+à l'orignal (saisons 2023 à 2026), sommaire de participation au tirage de la Sépaq (2024 et 2025) et cartes des secteurs de chasse.
+Vérifiez toujours l'information auprès du gestionnaire de la réserve avant de planifier un séjour.</p>
 <p>Généré le 3 décembre 2026.</p>
 </div></footer>
 <script>{SORT_JS}</script>
 </body>
 </html>
 """
+
+
+def doc_url(f: str) -> str:
+    """A document reference from maps.json: a full URL, or a file name under Sépaq's documents folder."""
+    return f if f.startswith("http") else DOCS + f
+
+
+def listing(code: str) -> str:
+    """The page that lists a reserve's hunting documents."""
+    return OTHER[code]["docs_url"] if code in OTHER else LISTING.format(slug=SLUGS[code])
+
+
+def stats_source(code: str) -> str:
+    """The page that lists a reserve's moose statistics."""
+    if code in OTHER:
+        return OTHER[code]["stats_url"]
+    return f"https://www.sepaq.com/fr/destinations/cartes-documents?establishment={SLUGS[code]}&category_primary=5056&document_type=4601"
 
 
 def crumbs(depth: int, *items: tuple[str, str | None]) -> str:
@@ -210,8 +251,10 @@ def crumbs(depth: int, *items: tuple[str, str | None]) -> str:
 
 
 def map_links(code: str, key: str, maps: dict) -> list[tuple[str, str]]:
-    """Sector map PDFs that cover a sector, as (label, url); empty when Sépaq lists none."""
+    """Sector map PDFs that cover a sector, as (label, url); empty when the reserve lists none."""
     want = tokens(key)
+    if code in maps.get("sector_urls", {}):
+        return [(title, url) for label, title, url in maps["sector_urls"][code] if unit_key(label) == key]
     labels = maps["sectors"].get(code, [])
     exact = set().union(*(tokens(l) for l in labels)) if labels else set()
     # A plain number with no map of its own ("10") is covered by its lettered maps ("10A", "10B").
@@ -252,7 +295,18 @@ def load(db: str):
                 FROM draw_product ORDER BY reserve_code, product_code, draw_year""")
     summary = {(c, s): (g, m) for c, s, g, m in q("SELECT reserve_code, season, group_count, harvest_total FROM reserve_season_result")}
     overall = {y: (a, w) for y, a, w in q("SELECT draw_year, sum(applications_valid), sum(winners) FROM draw_product GROUP BY 1")}
-    return units, periods, draw, summary, overall
+    have = {t for (t,) in q("SELECT table_name FROM information_schema.tables")}
+    rates = defaultdict(list)
+    if "published_rate" in have:
+        for code, season, scope, rate, src in q("SELECT reserve_code, season, scope, success_pct, source FROM published_rate ORDER BY 1, 2, 3"):
+            rates[code].append((season, scope, float(rate), src))
+    products = defaultdict(list)
+    if "product_result" in have:
+        for row in q("""SELECT p.reserve_code, p.season, p.product_code, p.product_label, p.harvest_male, p.harvest_female,
+                               p.harvest_calf, p.harvest_total, p.slots, p.success_pct, d.url
+                        FROM product_result p JOIN source_document d USING (document_id) ORDER BY 1, 3"""):
+            products[row[0]].append(row[1:])
+    return units, periods, draw, summary, overall, rates, products
 
 
 def agg(rows) -> tuple[int, int, float | None]:
@@ -264,7 +318,7 @@ def agg(rows) -> tuple[int, int, float | None]:
 
 def build(db: str, out: str, maps_path: str) -> None:
     """Writes the site."""
-    units, periods, draw, summary, overall = load(db)
+    units, periods, draw, summary, overall, rates, products = load(db)
     maps = json.load(open(maps_path, encoding="utf-8"))
     os.makedirs(os.path.join(out, "reserves"), exist_ok=True)
     shutil.copy(os.path.join(os.path.dirname(__file__), "style.css"), os.path.join(out, "style.css"))
@@ -297,21 +351,28 @@ def build(db: str, out: str, maps_path: str) -> None:
 
     # ---------- index ----------
     all_recent = [u for u in units if u["season"] >= 2023]
-    g26, m26, s26 = agg([u for u in units if u["season"] == 2026])
-    tg, tm, ts = agg(all_recent)
+    sepaq_recent = [u for u in all_recent if u["code"] not in OTHER]
+    g26, m26, s26 = agg([u for u in sepaq_recent if u["season"] == 2026])
+    tg, tm, ts = agg(sepaq_recent)
     a25, w25 = overall.get(2025, (0, 0))
     cards = []
     for c in ranked:
         st = stats[c]
         o25 = st["draw"][2025][0] / st["draw"][2025][1] if st["draw"][2025][1] else None
+        span = [y for y in st["seasons"] if y >= 2023]
+        span = f"{span[0]}–{span[-1]}" if len(span) > 1 else str(span[0])
+        other = OTHER.get(c)
+        unit_word = (other["unit"] if other else "secteur") + "s"
+        groups_word = "possibilités" if c == "dun" else "groupes"
         cards.append(f"""<a class="card" href="reserves/{c}.html">
-<div class="top"><div class="kicker">{esc(REGION[c])}</div><h3>{esc(SHORT[c])}</h3></div>
+<div class="top"><div class="kicker">{esc(REGION[c])}{' · gérée par la ' + esc(other['manager']) if other else ''}</div><h3>{esc(SHORT[c])}</h3></div>
 <div class="body">
-<div><div class="v">{pct(st['success'])}</div><div class="l">succès 2023–2026</div></div>
-<div><div class="v">{nf(st['groups'])}</div><div class="l">groupes 2023–2026</div></div>
-<div><div class="v">{'1 sur ' + nf(o25, 0) if o25 else '—'}</div><div class="l">chance au tirage 2025</div></div>
-<div><div class="v">{'1 sur ' + nf(st['per_app'], 0) if st['per_app'] else '—'}</div><div class="l">orignal par demande</div></div>
-</div><div class="go">Voir la réserve et ses {len({u['key'] for u in by_res[c]})} secteurs →</div></a>""")
+<div><div class="v">{pct(st['success'])}</div><div class="l">succès {span}</div></div>
+<div><div class="v">{nf(st['groups'])}</div><div class="l">{groups_word} {span}</div></div>
+<div><div class="v">{'1 sur ' + nf(o25, 0) if o25 else '—'}</div><div class="l">{'chance au tirage 2025' if not other else 'cotes du tirage non publiées'}</div></div>
+{f'<div><div class="v">{nf(round(st["groups"] * st["success"] / 100))}</div><div class="l">orignaux {span}</div></div>' if other else
+ f'<div><div class="v">{"1 sur " + nf(st["per_app"], 0) if st["per_app"] else "—"}</div><div class="l">orignal par demande</div></div>'}
+</div><div class="go">Voir la réserve et ses {len({u['key'] for u in by_res[c]})} {unit_word} →</div></a>""")
     lvy = "lvy" in by_res
     rows = []
     for i, c in enumerate(ranked, 1):
@@ -319,12 +380,13 @@ def build(db: str, out: str, maps_path: str) -> None:
         cells = "".join(f'<td class="num" data-v="{st["by_season"][y][2] if y in st["by_season"] else -1}">'
                         f'{pct(st["by_season"][y][2]) if y in st["by_season"] else pct(None)}</td>'
                         for y in (2023, 2024, 2025, 2026))
-        rows.append(f'<tr><td class="num">{i}</td><td><a href="reserves/{c}.html">{esc(SHORT[c])}</a></td>'
+        rows.append(f'<tr><td class="num">{i}</td><td><a href="reserves/{c}.html">{esc(SHORT[c])}</a>'
+                    f'{" <span class=\"tag grey\">" + esc(OTHER[c]["manager"]) + "</span>" if c in OTHER else ""}</td>'
                     f'<td class="num" data-v="{st["groups"]}">{nf(st["groups"])}</td><td class="num" data-v="{st["moose"]}">{nf(st["moose"])}</td>'
                     f'<td class="num" data-v="{st["success"]:.3f}">{pct(st["success"])}{bar(st["success"])}</td>{cells}</tr>')
     # reserve x accommodation
     acc = defaultdict(list)
-    for u in all_recent:
+    for u in sepaq_recent:   # the other reserves' reports do not give the accommodation of a sector
         acc[(u["code"], u["type"])].append(u)
     acc_rows = sorted(((c, t, *agg(v), {y: agg([u for u in v if u["season"] == y]) for y in (2023, 2024, 2025, 2026)})
                        for (c, t), v in acc.items()), key=lambda r: -(r[4] or 0))
@@ -337,24 +399,27 @@ def build(db: str, out: str, maps_path: str) -> None:
         for i, (c, t, g, m, s, ys) in enumerate(acc_rows, 1))
     hero = f"""<section class="hero"><div class="inner"><div class="eyebrow">Réserves fauniques du Québec</div>
 <h1>Chasse à l'orignal : succès et cotes du tirage</h1>
-<p>Les résultats de chasse publiés par la Sépaq pour chaque réserve faunique, de la réserve jusqu'au secteur de chasse,
+<p>Les résultats de chasse publiés pour chaque réserve faunique (Sépaq, Duchénier et Dunière), de la réserve jusqu'au secteur de chasse,
 avec les cotes du tirage au sort et les cartes de chaque secteur.</p></div></section>"""
     body = f"""
 <div class="kpis">
-<div class="kpi"><div class="v">{nf(g26)}</div><div class="l">groupes de chasse en 2026</div></div>
+<div class="kpi"><div class="v">{nf(g26)}</div><div class="l">groupes de chasse en 2026 (réserves de la Sépaq)</div></div>
 <div class="kpi"><div class="v">{nf(m26)}</div><div class="l">orignaux récoltés en 2026</div></div>
 <div class="kpi"><div class="v">{pct(s26)}</div><div class="l">succès en 2026</div></div>
 <div class="kpi"><div class="v">1 sur {nf(a25 / w25, 1) if w25 else '—'}</div><div class="l">chance au tirage 2025 ({nf(a25)} demandes, {nf(w25)} gagnants)</div></div>
 </div>
 <h2>Les réserves fauniques</h2>
-<p class="lead">Classées selon le succès de chasse de 2023 à 2026 (orignaux récoltés ÷ groupes). Matane, les Chic-Chocs et Rimouski
-dominent, mais ce sont aussi les plus difficiles à obtenir au tirage.</p>
+<p class="lead">Classées selon le succès de chasse de 2023 à 2026 (orignaux récoltés ÷ groupes). Parmi les réserves de la Sépaq,
+Matane, les Chic-Chocs et Rimouski dominent, mais ce sont aussi les plus difficiles à obtenir au tirage.</p>
+<p class="small">Dunière et Duchénier ne sont pas gérées par la Sépaq et ne comptent pas tout à fait de la même façon :
+Dunière calcule son succès sur les places de chasse vendues et inclut les doubles abats ; Duchénier ne publie en détail que la saison 2026.
+Voir leurs pages pour les précisions.</p>
 <div class="cards">{''.join(cards)}</div>
 {'<p class="small muted">La réserve faunique <a href="reserves/lvy.html">La Vérendrye</a> ne publie plus de statistiques de chasse à l\'orignal depuis 2019 ; ses saisons 2016 à 2019 sont disponibles sur sa page.</p>' if lvy else ''}
 <h2>Classement par réserve</h2>
 <div class="table-wrap"><table class="sortable"><thead><tr><th class="num">#</th><th>Réserve</th><th class="num">Groupes 2023–26</th><th class="num">Orignaux</th><th class="num">Succès</th><th class="num">2023</th><th class="num">2024</th><th class="num">2025</th><th class="num">2026</th></tr></thead>
 <tbody>{''.join(rows)}</tbody>
-<tfoot><tr><td></td><td>Toutes les réserves</td><td class="num">{nf(tg)}</td><td class="num">{nf(tm)}</td><td class="num">{pct(ts)}</td><td colspan="4"></td></tr></tfoot></table></div>
+<tfoot><tr><td></td><td>Réserves de la Sépaq</td><td class="num">{nf(tg)}</td><td class="num">{nf(tm)}</td><td class="num">{pct(ts)}</td><td colspan="4"></td></tr></tfoot></table></div>
 <h2>Classement par réserve et type d'hébergement</h2>
 <p>Une barre pâle signale moins de 30 groupes en quatre saisons : quelques orignaux de plus ou de moins font alors varier le taux.
 Cliquez sur un en-tête pour trier.</p>
@@ -366,7 +431,7 @@ Cliquez sur un en-tête pour trier.</p>
 
     # ---------- odds ----------
     odds_rows = []
-    for c in sorted(recent, key=lambda c: stats[c]["per_app"] or 1e9):
+    for c in sorted([c for c in recent if c not in OTHER], key=lambda c: stats[c]["per_app"] or 1e9):
         st = stats[c]
         d = st["draw"]
         o24 = d[2024][0] / d[2024][1] if d[2024][1] else None
@@ -427,6 +492,11 @@ publiées dans la section <a href="https://www.sepaq.com/fr/destinations/cartes-
 <li><a href="{DOCS}or-statistiques.pdf">Résultats de la chasse contingentée à l'orignal, saison 2026</a> (sommaire de toutes les réserves), qui sert de vérification.</li>
 <li><a href="{DOCS}0101-724-document.pdf">Sommaire de participation par territoire</a> : demandes et gagnants du tirage 2024 et 2025.</li>
 <li>Les cartes des secteurs de chasse à l'orignal, cartes générales et fichiers KML liés depuis les pages des réserves et des secteurs (relevé du 3 décembre 2026).</li>
+<li>Réserve faunique Duchénier (TERFA) : <a href="https://www.terfa.ca/fichiersUpload/fichiers/statsorignal-2026-1663.pdf">statistiques de chasse à l'orignal 2026 par période et par zone</a>
+et les taux de succès publiés sur <a href="https://www.terfa.ca/fr/chasse/carte-et-statistiques-de-chasse/">terfa.ca</a>.</li>
+<li>Réserve faunique de Dunière (CGRMP) : <a href="https://duniere.com/images/Upload/Files/statistiques/tableau_quinquennal_duniere_2026.pdf">tableau quinquennal 2022–2026</a>,
+<a href="https://duniere.com/images/Upload/Files/statistiques/observations_par_secteur.pdf">statistiques 2026 par secteur</a> et
+<a href="https://duniere.com/images/Upload/Files/statistiques/statistiques_produits_saison.pdf">par produit</a>.</li>
 </ul>
 <h3>Méthode</h3>
 <ul>
@@ -434,13 +504,15 @@ publiées dans la section <a href="https://www.sepaq.com/fr/destinations/cartes-
 <li>Un secteur peut apparaître plusieurs fois dans une saison : une ligne par offre (type d'hébergement, arme, plan, groupe simple ou double).</li>
 <li>Les types d'hébergement sont regroupés à partir du libellé des rapports : « Chalet » inclut les chalets familiaux, à bail de 3 ans, de groupe double et « aventure » ; « Camp rustique » regroupe « camp » et « camp rustique ».</li>
 <li>Les lignes chargées reproduisent 1 279 des 1 283 totaux imprimés dans les rapports de la Sépaq. Les écarts restants viennent des documents eux-mêmes.</li>
+<li>Dunière compte les possibilités (places de chasse vendues) plutôt que les groupes, et inclut les doubles abats et les méprises. En 2023, ses secteurs totalisent 249 possibilités alors que son tableau en annonce 250.</li>
+<li>Duchénier ne donne pas le nombre de groupes par zone : il est déduit de la récolte et du taux de succès de chaque zone, ce qui donne 109 groupes pour 2026 alors que le rapport en compte 108.</li>
 </ul>
 <h3>Correction appliquée</h3>
 <p>Port-Cartier–Sept-Îles, 2026, secteur 31 : le rapport imprime un total de 1 orignal, mais 0 par sexe, 0 % de succès et aucune récolte
 par période. Le total de la réserve et le sommaire de la saison donnent 23 orignaux, ce qui confirme 0 pour ce secteur.</p>
 </div>
-<p class="note">Ce site n'est pas affilié à la Sépaq. Il réorganise des documents publics pour faciliter la comparaison ;
-les tarifs, les modalités d'inscription et les secteurs offerts doivent être confirmés sur sepaq.com.</p>
+<p class="note">Ce site n'est pas affilié à la Sépaq, à la TERFA ni à la CGRMP. Il réorganise des documents publics pour faciliter la comparaison ;
+les tarifs, les modalités d'inscription et les secteurs offerts doivent être confirmés auprès du gestionnaire de chaque réserve.</p>
 """
     write(out, "a-propos.html", page("À propos", body, 0, "a-propos.html"))
 
@@ -449,7 +521,10 @@ les tarifs, les modalités d'inscription et les secteurs offerts doivent être c
         st = stats[code]
         seasons = st["seasons"]
         name = SHORT[code]
-        slug = SLUGS[code]
+        slug = SLUGS.get(code)
+        other = OTHER.get(code)
+        unit_fr = (other["unit"] if other else "secteur")
+        unit_cap = unit_fr.capitalize()
         os.makedirs(os.path.join(out, "reserves", code), exist_ok=True)
         # seasons table
         season_rows = []
@@ -459,12 +534,12 @@ les tarifs, les modalités d'inscription et les secteurs offerts doivent être c
             mal = sum(u["male"] or 0 for u in yr)
             fem = sum(u["female"] or 0 for u in yr)
             calf = sum(u["calf"] or 0 for u in yr)
-            seen = sum(u["seen"] or 0 for u in yr)
+            seen = sum(u["seen"] or 0 for u in yr) if any(u["seen"] is not None for u in yr) else None
             sm = summary.get((code, y))
             season_rows.append(f'<tr><td>{y}</td><td class="num">{nf(len({u["key"] for u in yr}))}</td><td class="num">{nf(g)}</td>'
                                f'<td class="num">{nf(m)}</td><td class="num">{pct(s)}{bar(s)}</td><td class="num">{nf(mal)}</td>'
                                f'<td class="num">{nf(fem)}</td><td class="num">{nf(calf)}</td><td class="num">{nf(seen)}</td>'
-                               f'<td class="num">{(nf(sm[0]) + " / " + nf(sm[1])) if sm else pct(None)}</td></tr>')
+                               + ("" if other else f'<td class="num">{(nf(sm[0]) + " / " + nf(sm[1])) if sm else pct(None)}</td>') + '</tr>')
         # accommodation
         accr = defaultdict(list)
         for u in rows:
@@ -495,59 +570,89 @@ les tarifs, les modalités d'inscription et les secteurs offerts doivent être c
             types = sorted({TYPE_FR[u["type"]] for u in us})
             links = map_links(code, key, maps)
             map_html = "".join(f'<a class="btn small" href="{esc(h)}">Carte {esc(l.replace("Carte du secteur ", ""))}</a>' for l, h in links) \
-                or (f'<a class="small" href="{DOCS}{esc(maps["extra"][code][0][1])}">carte générale</a>' if code in maps["extra"]
-                    else f'<a class="small" href="{LISTING.format(slug=slug)}">documents sur sepaq.com</a>')
+                or (f'<a class="small" href="{esc(doc_url(maps["extra"][code][0][1]))}">carte générale</a>' if code in maps["extra"]
+                    else f'<a class="small" href="{esc(listing(code))}">documents de la réserve</a>')
             cells = "".join(
                 f'<td class="num" data-v="{agg([u for u in us if u["season"] == y])[2] if any(u["season"] == y for u in us) else -1}">'
                 f'{pct(agg([u for u in us if u["season"] == y])[2]) if any(u["season"] == y for u in us) else pct(None)}</td>'
                 for y in seasons)
-            sec_rows.append(f'<tr><td data-v="{esc(key)}"><a href="{code}/{slugify(key)}.html"><strong>Secteur {esc(key)}</strong></a></td>'
+            sec_rows.append(f'<tr><td data-v="{esc(key)}"><a href="{code}/{slugify(key)}.html"><strong>{unit_cap} {esc(key)}</strong></a></td>'
                             f'<td>{"".join(f"<span class=tag>{esc(t)}</span>" for t in types)}</td>'
                             f'<td class="num" data-v="{g}">{nf(g)}</td><td class="num" data-v="{m}">{nf(m)}</td>'
                             f'<td class="num" data-v="{s if s is not None else -1}">{pct(s)}{bar(s, g)}</td>{cells}<td>{map_html}</td></tr>')
-            write_sector(out, code, key, us, periods, links, maps, st)
+            write_sector(out, code, key, us, periods, links, maps, st, rates)
         extra = maps["extra"].get(code, [])
-        docs_html = "".join(f'<a class="btn{" solid" if i == 0 else ""}" href="{DOCS}{esc(f)}">{esc(t)}</a>' for i, (t, f) in enumerate(extra))
-        docs_html += f'<a class="btn" href="{LISTING.format(slug=slug)}">Tous les documents de chasse sur sepaq.com</a>'
+        docs_html = "".join(f'<a class="btn{" solid" if i == 0 else ""}" href="{esc(doc_url(f))}">{esc(t)}</a>' for i, (t, f) in enumerate(extra))
+        host = re.sub(r"^https?://(www\.)?([^/]+).*", r"\2", listing(code))
+        docs_html += f'<a class="btn" href="{esc(listing(code))}">Tous les documents de chasse sur {host}</a>'
         o25 = st["draw"][2025][0] / st["draw"][2025][1] if st["draw"][2025][1] else None
         hero = f"""<section class="hero"><div class="inner"><div class="eyebrow">{esc(REGION[code])}</div>
 <h1>{esc(FULL[code])}</h1>
-<p>Chasse à l'orignal, saisons {seasons[0]} à {seasons[-1]} : {nf(len(sectors))} secteurs de chasse.</p></div></section>"""
+<p>Chasse à l'orignal, {('saison ' + str(seasons[0])) if len(seasons) == 1 else f'saisons {seasons[0]} à {seasons[-1]}'} : {nf(len(sectors))} {unit_fr}s de chasse.{' Réserve gérée par la ' + other['manager'] + ', pas par la Sépaq.' if other else ''}</p></div></section>"""
         lvy_note = ('<p class="note">La Vérendrye ne publie plus de statistiques de chasse à l\'orignal depuis la saison 2019 '
                     "et ne figure pas au sommaire du tirage. Les données ci-dessous datent de 2016 à 2019.</p>") if code == "lvy" else ""
+        if other:
+            lvy_note = f'<p class="note">{esc(other["note"])}</p>'
+        span = [y for y in seasons if y >= 2023] or seasons
+        span = f"{span[0]}–{span[-1]}" if len(span) > 1 else str(span[0])
+        rate_rows = [r for r in rates.get(code, []) if r[1] == "reserve" and r[0] not in st["by_season"]]
+        rate_html = ""
+        if rate_rows:
+            rate_html = ("<h2>Taux de succès publiés pour les saisons précédentes</h2>"
+                         f"<p>{esc('La ' + other['manager'] if other else 'Le gestionnaire')} publie ces taux pour l'ensemble de la réserve, sans le détail par {unit_fr}.</p>"
+                         '<div class="table-wrap"><table><thead><tr><th>Saison</th><th class="num">Succès</th><th>Source</th></tr></thead><tbody>'
+                         + "".join(f'<tr><td>{y}</td><td class="num">{pct(r)}{bar(r)}</td><td><a href="{esc(src)}">{esc(re.sub(r"^https?://(www[.])?([^/]+).*", r"\2", src))}</a></td></tr>'
+                                   for y, _, r, src in rate_rows) + "</tbody></table></div>")
+        prod_html = ""
+        if products.get(code):
+            prod_html = ("<h2>Résultats par produit</h2>"
+                         f"<p>Saison {products[code][0][0]}, selon le rapport par produit de la réserve. « Possibilités » : places de chasse vendues.</p>"
+                         '<div class="table-wrap"><table class="sortable"><thead><tr><th>Code</th><th>Produit</th><th class="num">Mâles</th><th class="num">Femelles</th>'
+                         '<th class="num">Veaux</th><th class="num">Orignaux</th><th class="num">Possibilités</th><th class="num">Succès</th></tr></thead><tbody>'
+                         + "".join(f'<tr><td><code>{esc(pc)}</code></td><td>{esc(pl)}</td><td class="num">{nf(ma)}</td><td class="num">{nf(fe)}</td>'
+                                   f'<td class="num">{nf(ca)}</td><td class="num">{nf(tot)}</td><td class="num">{nf(sl)}</td>'
+                                   f'<td class="num" data-v="{float(sp)}">{pct(float(sp))}</td></tr>'
+                                   for _, pc, pl, ma, fe, ca, tot, sl, sp, _ in products[code]) + "</tbody></table></div>")
+        groups_word = "possibilités" if code == "dun" else "groupes"
         body = f"""{crumbs(1, (name, None))}
 {lvy_note}
 <div class="kpis">
-<div class="kpi"><div class="v">{pct(st['success'] if code != 'lvy' else agg(rows)[2])}</div><div class="l">succès {'2023–2026' if code != 'lvy' else '2016–2019'}</div></div>
-<div class="kpi"><div class="v">{nf(st['groups'] if code != 'lvy' else agg(rows)[0])}</div><div class="l">groupes</div></div>
-<div class="kpi"><div class="v">{'1 sur ' + nf(o25, 1) if o25 else '—'}</div><div class="l">chance au tirage 2025</div></div>
-<div class="kpi"><div class="v">{'1 sur ' + nf(st['per_app']) if st['per_app'] else '—'}</div><div class="l">orignal par demande (2024–2025)</div></div>
+<div class="kpi"><div class="v">{pct(st['success'] if code != 'lvy' else agg(rows)[2])}</div><div class="l">succès {span}</div></div>
+<div class="kpi"><div class="v">{nf(st['groups'] if code != 'lvy' else agg(rows)[0])}</div><div class="l">{groups_word}</div></div>
+<div class="kpi"><div class="v">{'1 sur ' + nf(o25, 1) if o25 else '—'}</div><div class="l">{'chance au tirage 2025' if not other else 'cotes du tirage non publiées'}</div></div>
+{'' if other else f'''<div class="kpi"><div class="v">{'1 sur ' + nf(st['per_app']) if st['per_app'] else '—'}</div><div class="l">orignal par demande (2024–2025)</div></div>'''}
 </div>
 <div class="panel"><h3 style="margin-top:0">Cartes et documents</h3><div class="doc-list">{docs_html}</div></div>
-<h2>Secteurs de chasse</h2>
-<p>Un secteur regroupe toutes ses offres (hébergement, arme, groupe simple ou double). Cliquez sur un secteur pour le détail par saison
-et par période de chasse. Les cartes s'ouvrent sur sepaq.com.</p>
-<div class="filter"><input type="search" placeholder="Filtrer les secteurs (ex. 12, chalet)" data-filter="sec" aria-label="Filtrer les secteurs"><span class="small muted"><span id="sec-count">{len(sec_rows)}</span> secteurs</span></div>
-<div class="table-wrap"><table class="sortable" id="sec"><thead><tr><th>Secteur</th><th>Hébergement</th><th class="num">Groupes</th><th class="num">Orignaux</th><th class="num">Succès</th>
+<h2>{unit_cap}s de chasse</h2>
+<p>{'Un secteur regroupe toutes ses offres (hébergement, arme, groupe simple ou double). ' if not other else ''}Cliquez sur {'une zone' if unit_fr == 'zone' else 'un secteur'} pour le détail par saison{' et par période de chasse' if code != 'dun' else ''}.
+Les cartes s'ouvrent dans un nouvel onglet, sur le site du gestionnaire.</p>
+<div class="filter"><input type="search" placeholder="Filtrer (ex. 12, chalet)" data-filter="sec" aria-label="Filtrer"><span class="small muted"><span id="sec-count">{len(sec_rows)}</span> {unit_fr}s</span></div>
+<div class="table-wrap"><table class="sortable" id="sec"><thead><tr><th>{unit_cap}</th><th>Hébergement</th><th class="num">{groups_word.capitalize()}</th><th class="num">Orignaux</th><th class="num">Succès</th>
 {''.join(f'<th class="num">{y}</th>' for y in seasons)}<th>Carte</th></tr></thead><tbody>{''.join(sec_rows)}</tbody></table></div>
 <h2>Résultats par saison</h2>
-<div class="table-wrap"><table><thead><tr><th>Saison</th><th class="num">Secteurs</th><th class="num">Groupes</th><th class="num">Orignaux</th><th class="num">Succès</th><th class="num">Mâles</th><th class="num">Femelles</th><th class="num">Veaux</th><th class="num">Observés</th><th class="num">Sommaire Sépaq (groupes / orignaux)</th></tr></thead>
+<div class="table-wrap"><table><thead><tr><th>Saison</th><th class="num">{unit_cap}s</th><th class="num">{groups_word.capitalize()}</th><th class="num">Orignaux</th><th class="num">Succès</th><th class="num">Mâles</th><th class="num">Femelles</th><th class="num">Veaux</th><th class="num">Observés</th>{'' if other else '<th class="num">Sommaire Sépaq (groupes / orignaux)</th>'}</tr></thead>
 <tbody>{''.join(season_rows)}</tbody></table></div>
-<h2>Par type d'hébergement</h2>
+{rate_html}
+{prod_html}
+{'' if other else f"""<h2>Par type d'hébergement</h2>
 <div class="table-wrap"><table class="sortable"><thead><tr><th>Hébergement</th><th class="num">Groupes</th><th class="num">Orignaux</th><th class="num">Succès</th>{''.join(f'<th class="num">{y}</th>' for y in seasons)}</tr></thead>
-<tbody>{acc_html}</tbody></table></div>
+<tbody>{acc_html}</tbody></table></div>"""}
 {f'''<h2>Tirage au sort</h2>
 <div class="table-wrap"><table class="sortable"><thead><tr><th>Code</th><th>Produit</th><th>Hébergement</th><th class="num">Demandes 2024</th><th class="num">Gagnants</th><th class="num">Cote 2024</th><th class="num">Demandes 2025</th><th class="num">Gagnants</th><th class="num">Cote 2025</th></tr></thead>
 <tbody>{draw_html}</tbody></table></div>''' if draw_html else ''}
-<p class="small muted">Sources : <a href="https://www.sepaq.com/fr/destinations/cartes-documents?establishment={slug}&amp;category_primary=5056&amp;document_type=4601">statistiques de chasse de la réserve</a> ·
-<a href="{DOCS}0101-724-document.pdf">sommaire du tirage</a>.</p>
+<p class="small muted">Sources : <a href="{esc(stats_source(code))}">statistiques de chasse de la réserve</a>{'' if other else f' · <a href="{DOCS}0101-724-document.pdf">sommaire du tirage</a>'}.</p>
 """
         write(out, f"reserves/{code}.html", page(FULL[code], body, 1, "", hero))
 
 
-def write_sector(out, code, key, us, periods, links, maps, st) -> None:
-    """Writes one sector page."""
+def write_sector(out, code, key, us, periods, links, maps, st, rates=None) -> None:
+    """Writes one sector (or zone) page."""
     name = SHORT[code]
+    other = OTHER.get(code)
+    unit_cap = (other["unit"] if other else "secteur").capitalize()
+    gw = ("possibilité", "possibilités") if code == "dun" else ("groupe", "groupes")
+    zone_rates = [(y, r, src) for y, scope, r, src in (rates or {}).get(code, [])
+                  if scope != "reserve" and unit_key(scope) == key]
     seasons = sorted({u["season"] for u in us}, reverse=True)
     g, m, s = agg(us)
     rows = []
@@ -578,34 +683,37 @@ def write_sector(out, code, key, us, periods, links, maps, st) -> None:
                 f'<td class="num">{nf(u["seen"])}</td><td><span class="periods">{grid}</span></td></tr>')
     by_season = "".join(
         f'<div class="kpi"><div class="v">{pct(agg([u for u in us if u["season"] == y])[2])}</div>'
-        f'<div class="l">{y} · {count(agg([u for u in us if u["season"] == y])[0], "groupe", "groupes")}, {count(agg([u for u in us if u["season"] == y])[1], "orignal", "orignaux")}</div></div>'
+        f'<div class="l">{y} · {count(agg([u for u in us if u["season"] == y])[0], *gw)}, {count(agg([u for u in us if u["season"] == y])[1], "orignal", "orignaux")}</div></div>'
         for y in seasons)
+    by_season += "".join(f'<div class="kpi"><div class="v">{pct(r)}</div><div class="l">{y} · taux publié par {"la " + esc(other["manager"]) if other else "le gestionnaire"}</div></div>'
+                         for y, r, _ in zone_rates if y not in seasons)
     extra = maps["extra"].get(code, [])
     map_html = "".join(f'<a class="btn solid" href="{esc(h)}">{esc(l)}</a>' for l, h in links)
     if not links:
-        map_html = '<p class="small muted" style="margin:0 0 .5rem">La Sépaq ne publie pas de carte détaillée pour ce secteur ; il figure sur la carte générale.</p>'
-    map_html += "".join(f'<a class="btn" href="{DOCS}{esc(f)}">{esc(t)}</a>' for t, f in extra[:2])
+        map_html = f'<p class="small muted" style="margin:0 0 .5rem">{"Le gestionnaire" if other else "La Sépaq"} ne publie pas de carte détaillée pour ce {unit_cap.lower()} ; il figure sur la carte générale.</p>'
+    map_html += "".join(f'<a class="btn" href="{esc(doc_url(f))}">{esc(t)}</a>' for t, f in extra[:2])
     if not extra:
-        map_html += f'<a class="btn" href="{LISTING.format(slug=SLUGS[code])}">Documents de chasse de la réserve</a>'
+        map_html += f'<a class="btn" href="{esc(listing(code))}">Documents de chasse de la réserve</a>'
     rel_success = (f"{'au-dessus de' if s > st['success'] else 'sous'} la moyenne de la réserve ({pct(st['success'])})"
                    if s is not None and st["success"] and code != "lvy" else "")
-    body = f"""{crumbs(2, (name, f'reserves/{code}.html'), (f'Secteur {key}', None))}
-<h1>Secteur {esc(key)} <span class="muted" style="font-weight:400;font-size:.6em">· {esc(FULL[code])}</span></h1>
-<p class="lead">{count(g, "groupe", "groupes")} et {count(m, "orignal", "orignaux")} de {seasons[-1]} à {seasons[0]}, soit un succès de {pct(s)}{', ' + rel_success if rel_success else ''}.</p>
+    body = f"""{crumbs(2, (name, f'reserves/{code}.html'), (f'{unit_cap} {key}', None))}
+<h1>{unit_cap} {esc(key)} <span class="muted" style="font-weight:400;font-size:.6em">· {esc(FULL[code])}</span></h1>
+<p class="lead">{count(g, *gw)} et {count(m, "orignal", "orignaux")} {f"en {seasons[0]}" if len(seasons) == 1 else f"de {seasons[-1]} à {seasons[0]}"}, soit un succès de {pct(s)}{', ' + rel_success if rel_success else ''}.</p>
 <div class="panel"><h3 style="margin-top:0">Cartes</h3><div class="doc-list">{map_html}</div></div>
 <div class="kpis">{by_season}</div>
 <h2>Détail des offres</h2>
-<p class="small">Une ligne par offre et par saison, comme dans les rapports de la Sépaq. La grille montre la récolte de chaque période de chasse
-(du début à la fin de la saison) ; « · » indique une période non offerte. Survolez une case pour le détail.</p>
+<p class="small">Une ligne par offre et par saison, comme dans les rapports {'du gestionnaire' if other else 'de la Sépaq'}.{' Dunière ne publie pas la récolte par période.' if code == 'dun' else ''}{'' if code == 'dun' else ''' La grille montre la récolte de chaque période de chasse
+(du début à la fin de la saison) ; « · » indique une période non offerte. Survolez une case pour le détail.'''}</p>
 <div class="table-wrap"><table><thead><tr><th>Saison</th><th>Libellé</th><th>Type</th><th>Hébergement / produit</th><th>Arme</th><th>Section du rapport</th>
-<th class="num">Groupes</th><th class="num">Orignaux</th><th class="num">Succès</th><th class="num">Mâles</th><th class="num">Femelles</th><th class="num">Veaux</th><th class="num">Observés</th><th>Récolte par période</th></tr></thead>
+<th class="num">{gw[1].capitalize()}</th><th class="num">Orignaux</th><th class="num">Succès</th><th class="num">Mâles</th><th class="num">Femelles</th><th class="num">Veaux</th><th class="num">Observés</th><th>Récolte par période</th></tr></thead>
 <tbody>{''.join(rows)}</tbody></table></div>
-<p class="legend"><span class="periods"><span class="h0">0</span><span class="h1">1</span><span class="h2">2</span><span class="no">·</span></span>
- aucun orignal · un orignal · deux ou plus · période non offerte</p>
+{'' if code == 'dun' else '''<p class="legend"><span class="periods"><span class="h0">0</span><span class="h1">1</span><span class="h2">2</span><span class="no">·</span></span>
+ aucun orignal · un orignal · deux ou plus · période non offerte</p>'''}
 {''.join(f'<p class="note">* {esc(n)}</p>' for n in notes)}
-<p><a href="../{code}.html">← Tous les secteurs · {esc(FULL[code])}</a></p>
+{f'<p class="note">{esc(other["note"])}</p>' if other else ''}
+<p><a href="../{code}.html">← {'Toutes les zones' if unit_cap == 'Zone' else 'Tous les secteurs'} · {esc(FULL[code])}</a></p>
 """
-    write(out, f"reserves/{code}/{slugify(key)}.html", page(f"Secteur {key} – {name}", body, 2))
+    write(out, f"reserves/{code}/{slugify(key)}.html", page(f"{unit_cap} {key} – {name}", body, 2))
 
 
 def write(out: str, rel: str, text: str) -> None:
@@ -614,7 +722,7 @@ def write(out: str, rel: str, text: str) -> None:
     Links to Sépaq documents (maps, KML files, PDFs) open in a new tab, so the
     reader keeps their place in the site.
     """
-    text = re.sub(r'<a ((?:class="[^"]*" )?href="' + re.escape(DOCS) + r'[^"]*")',
+    text = re.sub(r'<a ((?:class="[^"]*" )?href="(?:' + re.escape(DOCS) + r'[^"]*|https?://[^"]+\.(?:pdf|kmz|zip))")',
                   r'<a \1 target="_blank" rel="noopener"', text)
     path = os.path.join(out, rel)
     os.makedirs(os.path.dirname(path), exist_ok=True)

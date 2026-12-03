@@ -1,31 +1,870 @@
 {
  "_comment": "Moose hunting map documents listed on https://www.sepaq.com/fr/destinations/cartes-documents?establishment=<slug>&category_primary=5056 (all pages), read 2026-12-03. Files live under https://www.sepaq.com/sites/default/files/documents/.",
  "extra": {
-  "ash": [["Carte générale des secteurs de chasse à l'orignal","ASH_Orignal_Generale.pdf"],["Fichier KML des secteurs de chasse à l'orignal 2026","ASH_Secteur_Chasse_Orignal.kmz"],["Plan de chasse à l'orignal 2027","or-plan-chasse-ash.pdf"]],
-  "chc": [["Carte générale des secteurs de chasse à l'orignal","CHC_Orignal_Generale.pdf"],["Fichier KML des secteurs de chasse à l'orignal 2026","CHC_Secteur_Chasse_Orignal.kmz"],["Plan de chasse à l'orignal 2027","or-plan-chasse-chc.pdf"],["Tableau des distances et attribution de l'hébergement 2026","chc_orignal_tableau_distances.pdf"]],
-  "lau": [["Carte générale des secteurs de chasse à l'orignal","LAU_Orignal_Generale.pdf"],["Fichier KML des secteurs de chasse à l'orignal 2026","LAU_Secteur_Chasse_Orignal.kmz"],["Plan de chasse à l'orignal 2027","or-plan-chasse-lau.pdf"],["Hébergement 2026 – Secteur Croche-McCormick","lau_heberg_orignal_croche_2026.pdf"],["Hébergement 2026 – Secteur Gîte-du-Berger","lau_heberg_orignal_giteduberger_2026.pdf"],["Hébergement 2026 – Secteur La Loutre","lau_heberg_orignal_laloutre_2026.pdf"],["Hébergement 2026 – Secteur Mercier","lau_heberg_orignal_mercier_2026.pdf"],["Hébergement 2026 – Secteur Myrica","lau_heberg_orignal_myrica_2026.pdf"]],
-  "mas": [["Carte générale des secteurs de chasse à l'orignal","MAS_Orignal_Generale.pdf"],["Fichier KML des secteurs de chasse à l'orignal 2026","MAS_Secteur_Chasse_Orignal.kmz"],["Plan de chasse à l'orignal 2027","or-plan-chasse-mas.pdf"],["Plan de chasse à l'orignal détaillé 2026","mas_orignal_planchasse_detaille_2026.pdf"]],
-  "mat": [["Carte générale des secteurs de chasse à l'orignal","MAT_Orignal_Generale.pdf"],["Fichier KML des secteurs de chasse à l'orignal 2026","MAT_Secteur_Chasse_Orignal.kmz"],["Plan de chasse à l'orignal 2027","or-plan-chasse-mat.pdf"],["Tableau des distances 2026","mat_distance_2026.pdf"]],
-  "pal": [["Carte générale des secteurs de chasse à l'orignal","PAL_Orignal_Generale.pdf"],["Fichier KML des secteurs de chasse à l'orignal 2026","PAL_Secteur_Chasse_Orignal.kmz"],["Fichier GPS – chasse à l'orignal 2026","pal_orignal_gps_2026.zip"],["Plan de chasse à l'orignal 2027","or-plan-chasse-pal.pdf"],["Plan de chasse à l'orignal détaillé 2026","pal_orignal_planchasse_detaille_2026.pdf"]],
-  "spc": [["Carte des secteurs de chasse à l'orignal","SPC_Orignal_Generale.pdf"],["Fichier KML des secteurs de chasse à l'orignal 2026","SPC_Secteur_Chasse_Orignal.kmz"],["Plan de chasse à l'orignal 2027","or-plan-chasse-spc.pdf"],["Fiches personnelles des secteurs de chasse 2024","spc_fiches_personnelles_chasse_orignal_2024.pdf"],["Tableau des distances et attribution de l'hébergement 2026","spc_orignal_tableau_distances.pdf"]],
-  "pod": [["Carte générale des secteurs de chasse à l'orignal","POD_Orignal_Generale.pdf"],["Fichier KML des secteurs de chasse à l'orignal 2026","POD_Secteur_Chasse_Orignal.kmz"],["Plan de chasse à l'orignal 2027","or-plan-chasse-pod.pdf"],["Fiche technique avec hébergement","pod_fiche_technique_or_2024.pdf"]],
-  "por": [["Carte générale des secteurs de chasse à l'orignal","POR_Orignal_Generale.pdf"],["Fichier KML des secteurs de chasse à l'orignal 2026","POR_Secteur_Chasse_Orignal.kmz"],["Fichier GPS – chasse à l'orignal 2026","por_orignal_gps_2026.zip"],["Plan de chasse à l'orignal 2027","or-plan-chasse-por.pdf"],["Fiche technique 2026 (avec hébergement)","por_fiche_technique_or_2026.pdf"]],
-  "rim": [["Carte générale des secteurs de chasse à l'orignal","RIM_Orignal_Generale.pdf"],["Fichier KML des secteurs de chasse à l'orignal 2026","RIM_Secteur_Chasse_Orignal.kmz"],["Fichier GPS – chasse à l'orignal 2026","rim_orignal_gps_2026.zip"],["Plan de chasse à l'orignal 2027","or-plan-chasse-rim.pdf"],["Fiche technique 2026","rim_fiche_technique_or_2026.pdf"],["Plan d'hébergement 2026","rim_hebergement_or_2026.pdf"]],
-  "rom": [["Carte générale des secteurs de chasse à l'orignal","ROM_Orignal_Generale.pdf"],["Fichier KML des secteurs de chasse à l'orignal 2026","ROM_Secteur_Chasse_Orignal.kmz"],["Fichier GPS – chasse à l'orignal 2026","rom_orignal_gps_2026.zip"],["Plan de chasse à l'orignal 2027","or-plan-chasse-rom.pdf"],["Fiche technique 2025","rom_fiche_technique_or_2025.pdf"],["Plan d'hébergement 2026","rom_hebergement_or_2026.pdf"]],
-  "stm": [["Carte générale des secteurs de chasse à l'orignal","STM_Orignal_Generale.pdf"],["Fichier KML des secteurs de chasse à l'orignal 2026","STM_Secteur_Chasse_Orignal.kmz"],["Plan de chasse à l'orignal 2027","or-plan-chasse-stm.pdf"],["Fiche technique des secteurs de chasse 2026","stm_orignal_fiche_secteurs_2026.pdf"],["Tableau d'hébergement 2026","stm_chasse_orignal_hebergement_2026.pdf"]]
+  "ash": [
+   [
+    "Carte générale des secteurs de chasse à l'orignal",
+    "ASH_Orignal_Generale.pdf"
+   ],
+   [
+    "Fichier KML des secteurs de chasse à l'orignal 2026",
+    "ASH_Secteur_Chasse_Orignal.kmz"
+   ],
+   [
+    "Plan de chasse à l'orignal 2027",
+    "or-plan-chasse-ash.pdf"
+   ]
+  ],
+  "chc": [
+   [
+    "Carte générale des secteurs de chasse à l'orignal",
+    "CHC_Orignal_Generale.pdf"
+   ],
+   [
+    "Fichier KML des secteurs de chasse à l'orignal 2026",
+    "CHC_Secteur_Chasse_Orignal.kmz"
+   ],
+   [
+    "Plan de chasse à l'orignal 2027",
+    "or-plan-chasse-chc.pdf"
+   ],
+   [
+    "Tableau des distances et attribution de l'hébergement 2026",
+    "chc_orignal_tableau_distances.pdf"
+   ]
+  ],
+  "lau": [
+   [
+    "Carte générale des secteurs de chasse à l'orignal",
+    "LAU_Orignal_Generale.pdf"
+   ],
+   [
+    "Fichier KML des secteurs de chasse à l'orignal 2026",
+    "LAU_Secteur_Chasse_Orignal.kmz"
+   ],
+   [
+    "Plan de chasse à l'orignal 2027",
+    "or-plan-chasse-lau.pdf"
+   ],
+   [
+    "Hébergement 2026 – Secteur Croche-McCormick",
+    "lau_heberg_orignal_croche_2026.pdf"
+   ],
+   [
+    "Hébergement 2026 – Secteur Gîte-du-Berger",
+    "lau_heberg_orignal_giteduberger_2026.pdf"
+   ],
+   [
+    "Hébergement 2026 – Secteur La Loutre",
+    "lau_heberg_orignal_laloutre_2026.pdf"
+   ],
+   [
+    "Hébergement 2026 – Secteur Mercier",
+    "lau_heberg_orignal_mercier_2026.pdf"
+   ],
+   [
+    "Hébergement 2026 – Secteur Myrica",
+    "lau_heberg_orignal_myrica_2026.pdf"
+   ]
+  ],
+  "mas": [
+   [
+    "Carte générale des secteurs de chasse à l'orignal",
+    "MAS_Orignal_Generale.pdf"
+   ],
+   [
+    "Fichier KML des secteurs de chasse à l'orignal 2026",
+    "MAS_Secteur_Chasse_Orignal.kmz"
+   ],
+   [
+    "Plan de chasse à l'orignal 2027",
+    "or-plan-chasse-mas.pdf"
+   ],
+   [
+    "Plan de chasse à l'orignal détaillé 2026",
+    "mas_orignal_planchasse_detaille_2026.pdf"
+   ]
+  ],
+  "mat": [
+   [
+    "Carte générale des secteurs de chasse à l'orignal",
+    "MAT_Orignal_Generale.pdf"
+   ],
+   [
+    "Fichier KML des secteurs de chasse à l'orignal 2026",
+    "MAT_Secteur_Chasse_Orignal.kmz"
+   ],
+   [
+    "Plan de chasse à l'orignal 2027",
+    "or-plan-chasse-mat.pdf"
+   ],
+   [
+    "Tableau des distances 2026",
+    "mat_distance_2026.pdf"
+   ]
+  ],
+  "pal": [
+   [
+    "Carte générale des secteurs de chasse à l'orignal",
+    "PAL_Orignal_Generale.pdf"
+   ],
+   [
+    "Fichier KML des secteurs de chasse à l'orignal 2026",
+    "PAL_Secteur_Chasse_Orignal.kmz"
+   ],
+   [
+    "Fichier GPS – chasse à l'orignal 2026",
+    "pal_orignal_gps_2026.zip"
+   ],
+   [
+    "Plan de chasse à l'orignal 2027",
+    "or-plan-chasse-pal.pdf"
+   ],
+   [
+    "Plan de chasse à l'orignal détaillé 2026",
+    "pal_orignal_planchasse_detaille_2026.pdf"
+   ]
+  ],
+  "spc": [
+   [
+    "Carte des secteurs de chasse à l'orignal",
+    "SPC_Orignal_Generale.pdf"
+   ],
+   [
+    "Fichier KML des secteurs de chasse à l'orignal 2026",
+    "SPC_Secteur_Chasse_Orignal.kmz"
+   ],
+   [
+    "Plan de chasse à l'orignal 2027",
+    "or-plan-chasse-spc.pdf"
+   ],
+   [
+    "Fiches personnelles des secteurs de chasse 2024",
+    "spc_fiches_personnelles_chasse_orignal_2024.pdf"
+   ],
+   [
+    "Tableau des distances et attribution de l'hébergement 2026",
+    "spc_orignal_tableau_distances.pdf"
+   ]
+  ],
+  "pod": [
+   [
+    "Carte générale des secteurs de chasse à l'orignal",
+    "POD_Orignal_Generale.pdf"
+   ],
+   [
+    "Fichier KML des secteurs de chasse à l'orignal 2026",
+    "POD_Secteur_Chasse_Orignal.kmz"
+   ],
+   [
+    "Plan de chasse à l'orignal 2027",
+    "or-plan-chasse-pod.pdf"
+   ],
+   [
+    "Fiche technique avec hébergement",
+    "pod_fiche_technique_or_2024.pdf"
+   ]
+  ],
+  "por": [
+   [
+    "Carte générale des secteurs de chasse à l'orignal",
+    "POR_Orignal_Generale.pdf"
+   ],
+   [
+    "Fichier KML des secteurs de chasse à l'orignal 2026",
+    "POR_Secteur_Chasse_Orignal.kmz"
+   ],
+   [
+    "Fichier GPS – chasse à l'orignal 2026",
+    "por_orignal_gps_2026.zip"
+   ],
+   [
+    "Plan de chasse à l'orignal 2027",
+    "or-plan-chasse-por.pdf"
+   ],
+   [
+    "Fiche technique 2026 (avec hébergement)",
+    "por_fiche_technique_or_2026.pdf"
+   ]
+  ],
+  "rim": [
+   [
+    "Carte générale des secteurs de chasse à l'orignal",
+    "RIM_Orignal_Generale.pdf"
+   ],
+   [
+    "Fichier KML des secteurs de chasse à l'orignal 2026",
+    "RIM_Secteur_Chasse_Orignal.kmz"
+   ],
+   [
+    "Fichier GPS – chasse à l'orignal 2026",
+    "rim_orignal_gps_2026.zip"
+   ],
+   [
+    "Plan de chasse à l'orignal 2027",
+    "or-plan-chasse-rim.pdf"
+   ],
+   [
+    "Fiche technique 2026",
+    "rim_fiche_technique_or_2026.pdf"
+   ],
+   [
+    "Plan d'hébergement 2026",
+    "rim_hebergement_or_2026.pdf"
+   ]
+  ],
+  "rom": [
+   [
+    "Carte générale des secteurs de chasse à l'orignal",
+    "ROM_Orignal_Generale.pdf"
+   ],
+   [
+    "Fichier KML des secteurs de chasse à l'orignal 2026",
+    "ROM_Secteur_Chasse_Orignal.kmz"
+   ],
+   [
+    "Fichier GPS – chasse à l'orignal 2026",
+    "rom_orignal_gps_2026.zip"
+   ],
+   [
+    "Plan de chasse à l'orignal 2027",
+    "or-plan-chasse-rom.pdf"
+   ],
+   [
+    "Fiche technique 2025",
+    "rom_fiche_technique_or_2025.pdf"
+   ],
+   [
+    "Plan d'hébergement 2026",
+    "rom_hebergement_or_2026.pdf"
+   ]
+  ],
+  "stm": [
+   [
+    "Carte générale des secteurs de chasse à l'orignal",
+    "STM_Orignal_Generale.pdf"
+   ],
+   [
+    "Fichier KML des secteurs de chasse à l'orignal 2026",
+    "STM_Secteur_Chasse_Orignal.kmz"
+   ],
+   [
+    "Plan de chasse à l'orignal 2027",
+    "or-plan-chasse-stm.pdf"
+   ],
+   [
+    "Fiche technique des secteurs de chasse 2026",
+    "stm_orignal_fiche_secteurs_2026.pdf"
+   ],
+   [
+    "Tableau d'hébergement 2026",
+    "stm_chasse_orignal_hebergement_2026.pdf"
+   ]
+  ],
+  "duc": [
+   [
+    "Carte générale de chasse 2021–2025",
+    "https://www.terfa.ca/fichiersUpload/fichiers/carte-generale-chasse-2021-2025-1621.pdf"
+   ],
+   [
+    "Statistiques de chasse à l'orignal 2026",
+    "https://www.terfa.ca/fichiersUpload/fichiers/statsorignal-2026-1663.pdf"
+   ],
+   [
+    "Toutes les cartes de la TERFA",
+    "https://www.terfa.ca/fr/documentation/#CartesChasse"
+   ]
+  ],
+  "dun": [
+   [
+    "Carte index des secteurs",
+    "https://duniere.com/images/Upload/Files/cartes-de-secteur/cgrmp_index.pdf"
+   ],
+   [
+    "Statistiques de chasse de Dunière",
+    "https://duniere.com/fr/la-chasse-informations/statistiques.html"
+   ]
+  ]
  },
  "sectors": {
-  "ash": ["12","13","14","19","20","24","26","28","34","36","49","10-38","1A-1B-1C","2-15","25-27","29-65","3-4","31-35-61","33-54","39-40","41-44","42-45","43-56","46-47","48-50","5-37","51-52-53","6-7-9"],
-  "chc": ["1","10","11","12A-12B","13","14","15A-15B","16","17","18","19","2","20","3A-3B","4","5","6","7","8","9A-9B"],
-  "lau": ["1","10","101","103","105","11","110","111","12","13","14","15","16","17","18","2","3","30","31","32","33","34","35","36","4","41","42","43","45","46","5","50A","50B","51","52A","52B","53","54","55","56","57","58A","58B","59","6","60","61","62","63","64","65","66","67","68","69","7","70","71","72","73","74","75","76","78","79","8","80","81","82","83","84","9","91","92","94"],
-  "mas": ["10","11","12","14","16","17","19","23","24","25","26","27","28","29","3","31","32","34","35","37","38","40","42","44","45","46","47","48","50","52","54","56","57","59","6","62","63","64","67","7","72","73","74","9"],
-  "mat": ["1","10A","10B","11","12","13","14","15","16","17","18","19","2","20","21","22","23","24","25","26","27","28","29","30","31","32A","32B","33","35","3A","3B","4","5","6","7","8","9"],
-  "pal": ["10","11","12","13","14","15","16","17","18","19","20","21","22","23","24","26","27","28","29","30","31","32","33","34","35","36","37","38","39","40","41","42","43","44","45","46","47","48","49","50","51","52","53","54","55","56","57","58","59","6","60","61","62","63","64","65","66","67","68","69","7","70","71","72","73","74","75","8","9"],
-  "spc": ["1","10","11","12","13","14","15A","15B","16A","16B","16C","17A","17B","18A","18B","19","2","20","3","30","31","32","33","4A","4B","5","50","51","6","7A","7B","7C","8","9"],
-  "pod": ["1","2","3"],
-  "por": ["1","10","11","12","13","14","15","16","2","3","4","5","6","7","8","9"],
-  "rim": ["1","10","11","12","13","13A","14","14A","15","15A","16","16A","17","18","19","2","20","21","22","23","24","25","26","27","28","3","4","5","6","7","8","9"],
-  "rom": ["10","11","12","13","14","15","16","17","18","19","20","21","23","24","25","26","27","5","6","7-7A-7B","8","9"],
-  "stm": ["1","11","15","17","18","19","2","20","21","22","24","25","27","29","3","30","32","33","4","5","6","7","8","9"]
+  "ash": [
+   "12",
+   "13",
+   "14",
+   "19",
+   "20",
+   "24",
+   "26",
+   "28",
+   "34",
+   "36",
+   "49",
+   "10-38",
+   "1A-1B-1C",
+   "2-15",
+   "25-27",
+   "29-65",
+   "3-4",
+   "31-35-61",
+   "33-54",
+   "39-40",
+   "41-44",
+   "42-45",
+   "43-56",
+   "46-47",
+   "48-50",
+   "5-37",
+   "51-52-53",
+   "6-7-9"
+  ],
+  "chc": [
+   "1",
+   "10",
+   "11",
+   "12A-12B",
+   "13",
+   "14",
+   "15A-15B",
+   "16",
+   "17",
+   "18",
+   "19",
+   "2",
+   "20",
+   "3A-3B",
+   "4",
+   "5",
+   "6",
+   "7",
+   "8",
+   "9A-9B"
+  ],
+  "lau": [
+   "1",
+   "10",
+   "101",
+   "103",
+   "105",
+   "11",
+   "110",
+   "111",
+   "12",
+   "13",
+   "14",
+   "15",
+   "16",
+   "17",
+   "18",
+   "2",
+   "3",
+   "30",
+   "31",
+   "32",
+   "33",
+   "34",
+   "35",
+   "36",
+   "4",
+   "41",
+   "42",
+   "43",
+   "45",
+   "46",
+   "5",
+   "50A",
+   "50B",
+   "51",
+   "52A",
+   "52B",
+   "53",
+   "54",
+   "55",
+   "56",
+   "57",
+   "58A",
+   "58B",
+   "59",
+   "6",
+   "60",
+   "61",
+   "62",
+   "63",
+   "64",
+   "65",
+   "66",
+   "67",
+   "68",
+   "69",
+   "7",
+   "70",
+   "71",
+   "72",
+   "73",
+   "74",
+   "75",
+   "76",
+   "78",
+   "79",
+   "8",
+   "80",
+   "81",
+   "82",
+   "83",
+   "84",
+   "9",
+   "91",
+   "92",
+   "94"
+  ],
+  "mas": [
+   "10",
+   "11",
+   "12",
+   "14",
+   "16",
+   "17",
+   "19",
+   "23",
+   "24",
+   "25",
+   "26",
+   "27",
+   "28",
+   "29",
+   "3",
+   "31",
+   "32",
+   "34",
+   "35",
+   "37",
+   "38",
+   "40",
+   "42",
+   "44",
+   "45",
+   "46",
+   "47",
+   "48",
+   "50",
+   "52",
+   "54",
+   "56",
+   "57",
+   "59",
+   "6",
+   "62",
+   "63",
+   "64",
+   "67",
+   "7",
+   "72",
+   "73",
+   "74",
+   "9"
+  ],
+  "mat": [
+   "1",
+   "10A",
+   "10B",
+   "11",
+   "12",
+   "13",
+   "14",
+   "15",
+   "16",
+   "17",
+   "18",
+   "19",
+   "2",
+   "20",
+   "21",
+   "22",
+   "23",
+   "24",
+   "25",
+   "26",
+   "27",
+   "28",
+   "29",
+   "30",
+   "31",
+   "32A",
+   "32B",
+   "33",
+   "35",
+   "3A",
+   "3B",
+   "4",
+   "5",
+   "6",
+   "7",
+   "8",
+   "9"
+  ],
+  "pal": [
+   "10",
+   "11",
+   "12",
+   "13",
+   "14",
+   "15",
+   "16",
+   "17",
+   "18",
+   "19",
+   "20",
+   "21",
+   "22",
+   "23",
+   "24",
+   "26",
+   "27",
+   "28",
+   "29",
+   "30",
+   "31",
+   "32",
+   "33",
+   "34",
+   "35",
+   "36",
+   "37",
+   "38",
+   "39",
+   "40",
+   "41",
+   "42",
+   "43",
+   "44",
+   "45",
+   "46",
+   "47",
+   "48",
+   "49",
+   "50",
+   "51",
+   "52",
+   "53",
+   "54",
+   "55",
+   "56",
+   "57",
+   "58",
+   "59",
+   "6",
+   "60",
+   "61",
+   "62",
+   "63",
+   "64",
+   "65",
+   "66",
+   "67",
+   "68",
+   "69",
+   "7",
+   "70",
+   "71",
+   "72",
+   "73",
+   "74",
+   "75",
+   "8",
+   "9"
+  ],
+  "spc": [
+   "1",
+   "10",
+   "11",
+   "12",
+   "13",
+   "14",
+   "15A",
+   "15B",
+   "16A",
+   "16B",
+   "16C",
+   "17A",
+   "17B",
+   "18A",
+   "18B",
+   "19",
+   "2",
+   "20",
+   "3",
+   "30",
+   "31",
+   "32",
+   "33",
+   "4A",
+   "4B",
+   "5",
+   "50",
+   "51",
+   "6",
+   "7A",
+   "7B",
+   "7C",
+   "8",
+   "9"
+  ],
+  "pod": [
+   "1",
+   "2",
+   "3"
+  ],
+  "por": [
+   "1",
+   "10",
+   "11",
+   "12",
+   "13",
+   "14",
+   "15",
+   "16",
+   "2",
+   "3",
+   "4",
+   "5",
+   "6",
+   "7",
+   "8",
+   "9"
+  ],
+  "rim": [
+   "1",
+   "10",
+   "11",
+   "12",
+   "13",
+   "13A",
+   "14",
+   "14A",
+   "15",
+   "15A",
+   "16",
+   "16A",
+   "17",
+   "18",
+   "19",
+   "2",
+   "20",
+   "21",
+   "22",
+   "23",
+   "24",
+   "25",
+   "26",
+   "27",
+   "28",
+   "3",
+   "4",
+   "5",
+   "6",
+   "7",
+   "8",
+   "9"
+  ],
+  "rom": [
+   "10",
+   "11",
+   "12",
+   "13",
+   "14",
+   "15",
+   "16",
+   "17",
+   "18",
+   "19",
+   "20",
+   "21",
+   "23",
+   "24",
+   "25",
+   "26",
+   "27",
+   "5",
+   "6",
+   "7-7A-7B",
+   "8",
+   "9"
+  ],
+  "stm": [
+   "1",
+   "11",
+   "15",
+   "17",
+   "18",
+   "19",
+   "2",
+   "20",
+   "21",
+   "22",
+   "24",
+   "25",
+   "27",
+   "29",
+   "3",
+   "30",
+   "32",
+   "33",
+   "4",
+   "5",
+   "6",
+   "7",
+   "8",
+   "9"
+  ]
+ },
+ "sector_urls": {
+  "duc": [
+   [
+    "101B-102A-129",
+    "Carte écoforestière de la zone 101B-102A-129",
+    "https://www.terfa.ca/fichiersUpload/fichiers/carte-chasse-101b-102a-129-1644.pdf"
+   ],
+   [
+    "101A-102B",
+    "Carte écoforestière de la zone 101A-102B",
+    "https://www.terfa.ca/fichiersUpload/fichiers/carte-ecoforest-101a-102b-2026-1622.pdf"
+   ],
+   [
+    "108",
+    "Carte écoforestière de la zone 108",
+    "https://www.terfa.ca/fichiersUpload/fichiers/108-orignal-2026-ecoforest-1632.pdf"
+   ],
+   [
+    "110-DOMAINE",
+    "Carte écoforestière de la zone 110-DOMAINE",
+    "https://www.terfa.ca/fichiersUpload/fichiers/zones-110-domaine-carte-ecoforestiere-2026-1636.pdf"
+   ],
+   [
+    "111A-114-116",
+    "Carte écoforestière de la zone 111A-114-116",
+    "https://www.terfa.ca/fichiersUpload/fichiers/zones-111a-114-116-carte-ecoforestiere-1640.pdf"
+   ],
+   [
+    "111B-113-118-120-123",
+    "Carte écoforestière de la zone 111B-113-118-120-123 (Nord)",
+    "https://www.terfa.ca/fichiersUpload/fichiers/111b-113-118-120-123-nord-orignal-2026-ecoforest-1626.pdf"
+   ],
+   [
+    "111B-113-118-120-123",
+    "Carte écoforestière de la zone 111B-113-118-120-123 (Sud)",
+    "https://www.terfa.ca/fichiersUpload/fichiers/111b-113-118-120-123-sud-orignal-2026-ecoforest-1630.pdf"
+   ],
+   [
+    "119A-125-NORD",
+    "Carte écoforestière de la zone 119A-125-NORD",
+    "https://www.terfa.ca/fichiersUpload/fichiers/zones-119a-125-nord-carte-ecoforestiere-1638.pdf"
+   ],
+   [
+    "119B-121",
+    "Carte écoforestière de la zone 119B-121",
+    "https://www.terfa.ca/fichiersUpload/fichiers/119b-121-orignal-2026-ecoforest-1624.pdf"
+   ],
+   [
+    "126-127A-SUD",
+    "Carte écoforestière de la zone 126-127A-SUD",
+    "https://www.terfa.ca/fichiersUpload/fichiers/126-127a-sud-orignal-2026-ecoforest-1627.pdf"
+   ],
+   [
+    "127B-130",
+    "Carte écoforestière de la zone 127B-130",
+    "https://www.terfa.ca/fichiersUpload/fichiers/127b-130-orignal-2026-ecoforest-1641.pdf"
+   ],
+   [
+    "103-104-106-107",
+    "Carte écoforestière de la zone 103-104-106-107",
+    "https://www.terfa.ca/fichiersUpload/fichiers/103-104-106-107-orignal-2026-ecoforest-1643.pdf"
+   ]
+  ],
+  "dun": [
+   [
+    "1",
+    "Carte du secteur 1",
+    "https://duniere.com/images/Upload/Files/cartes-de-secteur/duniere_secteur_01.pdf"
+   ],
+   [
+    "2",
+    "Carte du secteur 2",
+    "https://duniere.com/images/Upload/Files/cartes-de-secteur/duniere_secteur_02.pdf"
+   ],
+   [
+    "2A",
+    "Carte du secteur 2A",
+    "https://duniere.com/images/Upload/Files/cartes-de-secteur/duniere_secteur_02a.pdf"
+   ],
+   [
+    "3",
+    "Carte du secteur 3",
+    "https://duniere.com/images/Upload/Files/cartes-de-secteur/duniere_secteur_03.pdf"
+   ],
+   [
+    "4",
+    "Carte du secteur 4",
+    "https://duniere.com/images/Upload/Files/cartes-de-secteur/duniere_secteur_04.pdf"
+   ],
+   [
+    "4A",
+    "Carte du secteur 4A",
+    "https://duniere.com/images/Upload/Files/cartes-de-secteur/duniere_secteur_04a.pdf"
+   ],
+   [
+    "5",
+    "Carte du secteur 5",
+    "https://duniere.com/images/Upload/Files/cartes-de-secteur/duniere_secteur_05.pdf"
+   ],
+   [
+    "5A",
+    "Carte du secteur 5A",
+    "https://duniere.com/images/Upload/Files/cartes-de-secteur/duniere_secteur_05a.pdf"
+   ],
+   [
+    "6",
+    "Carte du secteur 6",
+    "https://duniere.com/images/Upload/Files/cartes-de-secteur/duniere_secteur_06.pdf"
+   ],
+   [
+    "7",
+    "Carte du secteur 7",
+    "https://duniere.com/images/Upload/Files/cartes-de-secteur/duniere_secteur_07.pdf"
+   ],
+   [
+    "8",
+    "Carte du secteur 8",
+    "https://duniere.com/images/Upload/Files/cartes-de-secteur/duniere_secteur_08.pdf"
+   ],
+   [
+    "8A",
+    "Carte du secteur 8A",
+    "https://duniere.com/images/Upload/Files/cartes-de-secteur/duniere_secteur_08a.pdf"
+   ],
+   [
+    "9",
+    "Carte du secteur 9",
+    "https://duniere.com/images/Upload/Files/cartes-de-secteur/duniere_secteur_09.pdf"
+   ],
+   [
+    "10",
+    "Carte du secteur 10",
+    "https://duniere.com/images/Upload/Files/cartes-de-secteur/duniere_secteur_10.pdf"
+   ],
+   [
+    "11",
+    "Carte du secteur 11",
+    "https://duniere.com/images/Upload/Files/cartes-de-secteur/duniere_secteur_11.pdf"
+   ],
+   [
+    "11A",
+    "Carte du secteur 11A",
+    "https://duniere.com/images/Upload/Files/cartes-de-secteur/duniere_secteur_11a.pdf"
+   ],
+   [
+    "12",
+    "Carte du secteur 12",
+    "https://duniere.com/images/Upload/Files/cartes-de-secteur/duniere_secteur_12.pdf"
+   ]
+  ]
  }
 }
