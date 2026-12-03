@@ -306,7 +306,40 @@ def load(db: str):
                                p.harvest_calf, p.harvest_total, p.slots, p.success_pct, d.url
                         FROM product_result p JOIN source_document d USING (document_id) ORDER BY 1, 3"""):
             products[row[0]].append(row[1:])
-    return units, periods, draw, summary, overall, rates, products
+    plan = {}
+    if "draw_plan_sector" in have:
+        for pcode, res, season, desc, reg, win in q("""SELECT product_code, reserve_code, season, description, registration_no, planned_winners
+                                                       FROM draw_plan_product ORDER BY 1"""):
+            plan[pcode] = dict(code=res, season=season, desc=desc, winners=win, sectors=[])
+        for pcode, label, stays, osb in q("SELECT product_code, sector_label, stays, with_antlerless_permit FROM draw_plan_sector ORDER BY 1, 2"):
+            plan[pcode]["sectors"].append((label, stays, osb))
+        for pl in plan.values():
+            pl["sectors"].sort(key=lambda r: natural(r[0]))
+    return units, periods, draw, summary, overall, rates, products, plan
+
+
+def natural(key: str) -> list:
+    """Sort key that puts sector 2 before sector 10."""
+    return [int(x) if x.isdigit() else x for x in re.split(r"(\d+)", key)]
+
+
+def plan_keys(label: str, keys) -> list[str]:
+    """Site sector keys covered by a hunting-plan sector label ("7-7A" covers sectors 7 and 7A)."""
+    want = tokens(unit_key(label))
+    found = [k for k in keys if tokens(k) & want]
+    if not found:  # the plan may name only the number of a split sector ("15" for 15A and 15B)
+        base = lambda ts: {re.sub(r"[A-Z]+$", "", t) for t in ts}
+        found = [k for k in keys if base(tokens(k)) & want]
+    return sorted(found, key=natural)
+
+
+def odds_cell(ys: dict, y: int) -> str:
+    """A "1 sur N" table cell for one draw year, sortable."""
+    if y not in ys:
+        return f'<td class="num" data-v="99999">{pct(None)}</td>'
+    a, w = ys[y]
+    return (f'<td class="num" data-v="{a / w if w else 99999}">'
+            f'{("1 sur " + nf(a / w, 1)) if w else "aucun gagnant"}</td>')
 
 
 def agg(rows) -> tuple[int, int, float | None]:
@@ -318,7 +351,7 @@ def agg(rows) -> tuple[int, int, float | None]:
 
 def build(db: str, out: str, maps_path: str) -> None:
     """Writes the site."""
-    units, periods, draw, summary, overall, rates, products = load(db)
+    units, periods, draw, summary, overall, rates, products, plan = load(db)
     maps = json.load(open(maps_path, encoding="utf-8"))
     os.makedirs(os.path.join(out, "reserves"), exist_ok=True)
     shutil.copy(os.path.join(os.path.dirname(__file__), "style.css"), os.path.join(out, "style.css"))
@@ -445,6 +478,10 @@ Cliquez sur un en-tête pour trier.</p>
     for c, code, label, typ, year, a, w in draw:
         prod[(c, code, label, typ)][year] = (a, w)
     prod_rows = []
+    keys_by_res = defaultdict(set)
+    for u in units:
+        keys_by_res[u["code"]].add(u["key"])
+    plan_season = max((pl["season"] for pl in plan.values()), default=None)
     for (c, code, label, typ), years in sorted(prod.items(), key=lambda kv: sum(v[0] for v in kv[1].values()) / max(1, sum(v[1] for v in kv[1].values()))):
         cells = ""
         for y in (2024, 2025):
@@ -452,8 +489,15 @@ Cliquez sur un en-tête pour trier.</p>
             o = a / w if w else None
             cells += (f'<td class="num" data-v="{a if a is not None else -1}">{nf(a)}</td><td class="num" data-v="{w if w is not None else -1}">{nf(w)}</td>'
                       f'<td class="num" data-v="{o if o else 99999}">{nf(o, 1) if o else (pct(None) if a is None else "aucun gagnant")}</td>')
+        pl = plan.get(code)
+        if pl:
+            keys = keys_by_res[c]
+            secs = ", ".join((f'<a href="reserves/{c}/{slugify(ks[0])}.html">{esc(l)}</a>' if len(ks := plan_keys(l, keys)) == 1 else esc(l))
+                             for l, _, _ in pl["sectors"]) or pct(None)
+        else:
+            secs = f'<span class="muted">non offert en {plan_season}</span>'
         prod_rows.append(f'<tr><td><a href="reserves/{c}.html">{esc(SHORT[c])}</a></td><td><code>{esc(code)}</code></td>'
-                         f'<td class="wrap">{esc(label.title())}</td><td>{esc(TYPE_FR[typ])}</td>{cells}</tr>')
+                         f'<td class="wrap">{esc(label.title())}</td><td>{esc(TYPE_FR[typ])}</td>{cells}<td class="wrap small">{secs}</td></tr>')
     body = f"""{crumbs(0, ('Cotes du tirage', None))}
 <h1>Cotes du tirage au sort</h1>
 <p class="lead">La Sépaq attribue les séjours de chasse à l'orignal en réserve faunique par tirage au sort au printemps, pour la saison
@@ -471,10 +515,11 @@ c'est la chance qu'une demande se termine par un orignal, si les groupes gagnant
 <tbody>{''.join(odds_rows)}</tbody></table></div>
 <h2>Par produit du tirage</h2>
 <p>Chaque produit est une combinaison de réserve, d'hébergement et de formule (groupe double, arc, période tardive, chasse familiale…),
-avec son code Sépaq. Le type d'hébergement est déduit du nom du produit. Triés de la meilleure à la pire cote combinée 2024–2025.</p>
+avec son code Sépaq. Le type d'hébergement est déduit du nom du produit. Triés de la meilleure à la pire cote combinée 2024–2025.
+Les secteurs sont ceux du plan de chasse {plan_season} de chaque réserve ; ils peuvent différer de ceux des années du tirage.</p>
 <div class="filter"><input type="search" placeholder="Filtrer (ex. Matane, arc, familiale)" data-filter="prod" aria-label="Filtrer les produits"><span class="small muted"><span id="prod-count">{len(prod_rows)}</span> produits</span></div>
 <div class="table-wrap"><table class="sortable" id="prod"><thead><tr><th>Réserve</th><th>Code</th><th>Produit</th><th>Hébergement</th>
-<th class="num">Demandes 2024</th><th class="num">Gagnants 2024</th><th class="num">Cote 2024</th><th class="num">Demandes 2025</th><th class="num">Gagnants 2025</th><th class="num">Cote 2025</th></tr></thead>
+<th class="num">Demandes 2024</th><th class="num">Gagnants 2024</th><th class="num">Cote 2024</th><th class="num">Demandes 2025</th><th class="num">Gagnants 2025</th><th class="num">Cote 2025</th><th>Secteurs {plan_season}</th></tr></thead>
 <tbody>{''.join(prod_rows)}</tbody></table></div>
 <p class="small muted">Source : Sépaq, <a href="{DOCS}0101-724-document.pdf">Sommaire de participation par territoire (TS-310)</a>,
 chasse contingentée de l'orignal dans les réserves fauniques, année d'opération 2025. Un tiret signifie que le produit n'était pas offert cette année-là.</p>
@@ -491,6 +536,7 @@ chasse contingentée de l'orignal dans les réserves fauniques, année d'opérat
 publiées dans la section <a href="https://www.sepaq.com/fr/destinations/cartes-documents?establishment=matane&amp;category_primary=5056&amp;document_type=4601">Cartes et documents</a> de chaque réserve.</li>
 <li><a href="{DOCS}or-statistiques.pdf">Résultats de la chasse contingentée à l'orignal, saison 2026</a> (sommaire de toutes les réserves), qui sert de vérification.</li>
 <li><a href="{DOCS}0101-724-document.pdf">Sommaire de participation par territoire</a> : demandes et gagnants du tirage 2024 et 2025.</li>
+<li>Plans de chasse à l'orignal 2027 de chaque réserve (<code>or-plan-chasse-*.pdf</code>) : les secteurs offerts sous chaque code de tirage.</li>
 <li>Les cartes des secteurs de chasse à l'orignal, cartes générales et fichiers KML liés depuis les pages des réserves et des secteurs (relevé du 3 décembre 2026).</li>
 <li>Réserve faunique Duchénier (TERFA) : <a href="https://www.terfa.ca/fichiersUpload/fichiers/statsorignal-2026-1663.pdf">statistiques de chasse à l'orignal 2026 par période et par zone</a>
 et les taux de succès publiés sur <a href="https://www.terfa.ca/fr/chasse/carte-et-statistiques-de-chasse/">terfa.ca</a>.</li>
@@ -549,23 +595,43 @@ les tarifs, les modalités d'inscription et les secteurs offerts doivent être c
             f'<td class="num" data-v="{agg(v)[2] or 0}">{pct(agg(v)[2])}{bar(agg(v)[2], agg(v)[0])}</td>'
             + "".join(f'<td class="num">{pct(agg([u for u in v if u["season"] == y])[2])}</td>' for y in seasons) + "</tr>"
             for t, v in sorted(accr.items(), key=lambda kv: -(agg(kv[1])[2] or 0)))
-        # draw products
-        dp = defaultdict(dict)
-        for c, pcode, label, typ, year, a, w in draw_res[code]:
-            dp[(pcode, label, typ)][year] = (a, w)
-        draw_html = "".join(
-            f'<tr><td><code>{esc(p)}</code></td><td class="wrap">{esc(l.title())}</td><td>{esc(TYPE_FR[t])}</td>'
-            + "".join(f'<td class="num">{nf(ys[y][0]) if y in ys else pct(None)}</td><td class="num">{nf(ys[y][1]) if y in ys else ""}</td>'
-                      f'<td class="num" data-v="{ys[y][0] / ys[y][1] if y in ys and ys[y][1] else 99999}">'
-                      f'{("1 sur " + nf(ys[y][0] / ys[y][1], 1)) if y in ys and ys[y][1] else ("aucun gagnant" if y in ys else "")}</td>'
-                      for y in (2024, 2025)) + "</tr>"
-            for (p, l, t), ys in sorted(dp.items()))
         # sectors
         sectors = defaultdict(list)
         for u in rows:
             sectors[u["key"]].append(u)
+        # draw products, with the sectors each one offers in the coming season's hunting plan
+        dp = defaultdict(dict)
+        for c, pcode, label, typ, year, a, w in draw_res[code]:
+            dp[(pcode, label, typ)][year] = (a, w)
+        for pcode, pl in plan.items():
+            if pl["code"] == code and not any(k[0] == pcode for k in dp):
+                dp[(pcode, pl["desc"], acc_type(pl["desc"]))] = {}
+        plan_season = max((pl["season"] for pl in plan.values()), default=None)
+        sector_codes = defaultdict(list)   # site sector key -> [(product code, label, type, years, stays)]
+        draw_rows = []
+        for (pcode, label, typ), ys in sorted(dp.items()):
+            pl = plan.get(pcode)
+            if pl:
+                links = []
+                for plabel, stays, osb in pl["sectors"]:
+                    ks = plan_keys(plabel, sectors)
+                    for k in ks:
+                        sector_codes[k].append((pcode, pl["desc"], typ, ys, stays))
+                    txt = esc(plabel) + (f' <span class="muted">×{stays}</span>' if stays > 1 else "")
+                    links.append(f'<a href="{code}/{slugify(ks[0])}.html">{txt}</a>' if len(ks) == 1 else txt)
+                sec_cell = ", ".join(links) or '<span class="muted">—</span>'
+                desc = esc(pl["desc"])
+            else:
+                sec_cell = f'<span class="muted">non offert en {plan_season}</span>' if plan_season else ""
+                desc = esc(label.title())
+            draw_rows.append(
+                f'<tr><td><code>{esc(pcode)}</code></td><td class="wrap">{desc}</td><td>{esc(TYPE_FR[typ])}</td>'
+                + "".join(f'<td class="num">{nf(ys[y][0]) if y in ys else pct(None)}</td><td class="num">{nf(ys[y][1]) if y in ys else ""}</td>{odds_cell(ys, y)}'
+                          for y in (2024, 2025))
+                + f'<td class="num">{nf(pl["winners"]) if pl else pct(None)}</td><td class="wrap small">{sec_cell}</td></tr>')
+        draw_html = "".join(draw_rows)
         sec_rows = []
-        for key, us in sorted(sectors.items(), key=lambda kv: [int(x) if x.isdigit() else x for x in re.split(r"(\d+)", kv[0])]):
+        for key, us in sorted(sectors.items(), key=lambda kv: natural(kv[0])):
             g, m, s = agg(us)
             types = sorted({TYPE_FR[u["type"]] for u in us})
             links = map_links(code, key, maps)
@@ -580,7 +646,7 @@ les tarifs, les modalités d'inscription et les secteurs offerts doivent être c
                             f'<td>{"".join(f"<span class=tag>{esc(t)}</span>" for t in types)}</td>'
                             f'<td class="num" data-v="{g}">{nf(g)}</td><td class="num" data-v="{m}">{nf(m)}</td>'
                             f'<td class="num" data-v="{s if s is not None else -1}">{pct(s)}{bar(s, g)}</td>{cells}<td>{map_html}</td></tr>')
-            write_sector(out, code, key, us, periods, links, maps, st, rates)
+            write_sector(out, code, key, us, periods, links, maps, st, rates, sector_codes.get(key, []), plan_season)
         extra = maps["extra"].get(code, [])
         docs_html = "".join(f'<a class="btn{" solid" if i == 0 else ""}" href="{esc(doc_url(f))}">{esc(t)}</a>' for i, (t, f) in enumerate(extra))
         host = re.sub(r"^https?://(www\.)?([^/]+).*", r"\2", listing(code))
@@ -637,15 +703,19 @@ Les cartes s'ouvrent dans un nouvel onglet, sur le site du gestionnaire.</p>
 {'' if other else f"""<h2>Par type d'hébergement</h2>
 <div class="table-wrap"><table class="sortable"><thead><tr><th>Hébergement</th><th class="num">Groupes</th><th class="num">Orignaux</th><th class="num">Succès</th>{''.join(f'<th class="num">{y}</th>' for y in seasons)}</tr></thead>
 <tbody>{acc_html}</tbody></table></div>"""}
-{f'''<h2>Tirage au sort</h2>
-<div class="table-wrap"><table class="sortable"><thead><tr><th>Code</th><th>Produit</th><th>Hébergement</th><th class="num">Demandes 2024</th><th class="num">Gagnants</th><th class="num">Cote 2024</th><th class="num">Demandes 2025</th><th class="num">Gagnants</th><th class="num">Cote 2025</th></tr></thead>
+{f'''<h2 id="tirage">Tirage au sort, par code</h2>
+<p>Chaque code de tirage correspond à un hébergement et une formule. Les secteurs viennent du
+<a href="{DOCS}or-plan-chasse-{code}.pdf">plan de chasse {plan_season}</a> (×N = nombre de séjours offerts dans le secteur) ;
+ils peuvent changer d'une année à l'autre, alors que les cotes sont celles des tirages 2024 et 2025.</p>
+<div class="filter"><input type="search" placeholder="Filtrer (ex. ORMA02, 12, arc)" data-filter="draw" aria-label="Filtrer les codes"><span class="small muted"><span id="draw-count">{len(draw_rows)}</span> codes</span></div>
+<div class="table-wrap"><table class="sortable" id="draw"><thead><tr><th>Code</th><th>Produit</th><th>Hébergement</th><th class="num">Demandes 2024</th><th class="num">Gagnants</th><th class="num">Cote 2024</th><th class="num">Demandes 2025</th><th class="num">Gagnants</th><th class="num">Cote 2025</th><th class="num">Gagnants prévus {plan_season}</th><th>Secteurs {plan_season}</th></tr></thead>
 <tbody>{draw_html}</tbody></table></div>''' if draw_html else ''}
 <p class="small muted">Sources : <a href="{esc(stats_source(code))}">statistiques de chasse de la réserve</a>{'' if other else f' · <a href="{DOCS}0101-724-document.pdf">sommaire du tirage</a>'}.</p>
 """
         write(out, f"reserves/{code}.html", page(FULL[code], body, 1, "", hero))
 
 
-def write_sector(out, code, key, us, periods, links, maps, st, rates=None) -> None:
+def write_sector(out, code, key, us, periods, links, maps, st, rates=None, codes=(), plan_season=None) -> None:
     """Writes one sector (or zone) page."""
     name = SHORT[code]
     other = OTHER.get(code)
@@ -694,6 +764,16 @@ def write_sector(out, code, key, us, periods, links, maps, st, rates=None) -> No
     map_html += "".join(f'<a class="btn" href="{esc(doc_url(f))}">{esc(t)}</a>' for t, f in extra[:2])
     if not extra:
         map_html += f'<a class="btn" href="{esc(listing(code))}">Documents de chasse de la réserve</a>'
+    codes_html = ""
+    if codes:
+        codes_html = (f'<h2>Codes de tirage</h2><p>Selon le <a href="{DOCS}or-plan-chasse-{code}.pdf">plan de chasse {plan_season}</a>, '
+                      f'ce {unit_cap.lower()} est offert sous {count(len(codes), "code", "codes")} de tirage. Les cotes sont celles des tirages 2024 et 2025 pour l\'ensemble du code, tous secteurs confondus.</p>'
+                      '<div class="table-wrap"><table class="sortable"><thead><tr><th>Code</th><th>Produit</th><th>Hébergement</th>'
+                      f'<th class="num">Séjours ici en {plan_season}</th><th class="num">Cote 2024</th><th class="num">Cote 2025</th></tr></thead><tbody>'
+                      + "".join(f'<tr><td><code>{esc(pc)}</code></td><td class="wrap">{esc(d)}</td><td>{esc(TYPE_FR[t])}</td>'
+                                f'<td class="num">{nf(n)}</td>{odds_cell(ys, 2024)}{odds_cell(ys, 2025)}</tr>'
+                                for pc, d, t, ys, n in codes)
+                      + f'</tbody></table></div><p class="small"><a href="../{code}.html#tirage">Tous les codes de tirage de la réserve →</a></p>')
     rel_success = (f"{'au-dessus de' if s > st['success'] else 'sous'} la moyenne de la réserve ({pct(st['success'])})"
                    if s is not None and st["success"] and code != "lvy" else "")
     body = f"""{crumbs(2, (name, f'reserves/{code}.html'), (f'{unit_cap} {key}', None))}
@@ -701,6 +781,7 @@ def write_sector(out, code, key, us, periods, links, maps, st, rates=None) -> No
 <p class="lead">{count(g, *gw)} et {count(m, "orignal", "orignaux")} {f"en {seasons[0]}" if len(seasons) == 1 else f"de {seasons[-1]} à {seasons[0]}"}, soit un succès de {pct(s)}{', ' + rel_success if rel_success else ''}.</p>
 <div class="panel"><h3 style="margin-top:0">Cartes</h3><div class="doc-list">{map_html}</div></div>
 <div class="kpis">{by_season}</div>
+{codes_html}
 <h2>Détail des offres</h2>
 <p class="small">Une ligne par offre et par saison, comme dans les rapports {'du gestionnaire' if other else 'de la Sépaq'}.{' Dunière ne publie pas la récolte par période.' if code == 'dun' else ''}{'' if code == 'dun' else ''' La grille montre la récolte de chaque période de chasse
 (du début à la fin de la saison) ; « · » indique une période non offerte. Survolez une case pour le détail.'''}</p>
