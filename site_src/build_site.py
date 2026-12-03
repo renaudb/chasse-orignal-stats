@@ -609,7 +609,13 @@ def write_sector(out, code, key, us, periods, links, maps, st) -> None:
 
 
 def write(out: str, rel: str, text: str) -> None:
-    """Writes one file under the output folder."""
+    """Writes one file under the output folder.
+
+    Links to Sépaq documents (maps, KML files, PDFs) open in a new tab, so the
+    reader keeps their place in the site.
+    """
+    text = re.sub(r'<a ((?:class="[^"]*" )?href="' + re.escape(DOCS) + r'[^"]*")',
+                  r'<a \1 target="_blank" rel="noopener"', text)
     path = os.path.join(out, rel)
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "w", encoding="utf-8") as fh:
