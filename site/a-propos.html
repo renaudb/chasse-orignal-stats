@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="fr-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>À propos · Chasse à l'orignal en réserve faunique</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Poppins:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="site-header"><div class="inner">
+<a class="brand" href="index.html"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="17" fill="#9cd443"/><path d="M17 6l-7 10h4l-5 7h6v5h4v-5h6l-5-7h4z" fill="#0e5442"/></svg><span>Chasse à l'orignal en réserve faunique<small>Statistiques et cotes du tirage · site non officiel</small></span></a>
+<nav class="site-nav" aria-label="Navigation principale"><a href="index.html">Réserves</a><a href="cotes.html">Cotes du tirage</a><a href="a-propos.html" aria-current="page">À propos</a></nav>
+</div></header>
+<div class="accent-bar"></div>
+
+<main>
+<nav class="breadcrumb" aria-label="Fil d'Ariane"><a href="index.html">Accueil</a><span aria-hidden="true">›</span><span>À propos</span></nav>
+<h1>À propos des données</h1>
+<div class="panel">
+<h3>Sources</h3>
+<ul>
+<li>Statistiques de chasse à l'orignal de chaque réserve faunique, une par saison (2023 à 2026, et 2016 à 2019 pour La Vérendrye),
+publiées dans la section <a href="https://www.sepaq.com/fr/destinations/cartes-documents?establishment=matane&amp;category_primary=5056&amp;document_type=4601">Cartes et documents</a> de chaque réserve.</li>
+<li><a href="https://www.sepaq.com/sites/default/files/documents/or-statistiques.pdf">Résultats de la chasse contingentée à l'orignal, saison 2026</a> (sommaire de toutes les réserves), qui sert de vérification.</li>
+<li><a href="https://www.sepaq.com/sites/default/files/documents/0101-724-document.pdf">Sommaire de participation par territoire</a> : demandes et gagnants du tirage 2024 et 2025.</li>
+<li>Les cartes des secteurs de chasse à l'orignal, cartes générales et fichiers KML liés depuis les pages des réserves et des secteurs (relevé du 3 décembre 2026).</li>
+</ul>
+<h3>Méthode</h3>
+<ul>
+<li>Le succès est le nombre d'orignaux récoltés divisé par le nombre de groupes, cumulé sur les saisons indiquées. La Sépaq compte un groupe double comme deux groupes.</li>
+<li>Un secteur peut apparaître plusieurs fois dans une saison : une ligne par offre (type d'hébergement, arme, plan, groupe simple ou double).</li>
+<li>Les types d'hébergement sont regroupés à partir du libellé des rapports : « Chalet » inclut les chalets familiaux, à bail de 3 ans, de groupe double et « aventure » ; « Camp rustique » regroupe « camp » et « camp rustique ».</li>
+<li>Les lignes chargées reproduisent 1 279 des 1 283 totaux imprimés dans les rapports de la Sépaq. Les écarts restants viennent des documents eux-mêmes.</li>
+</ul>
+<h3>Correction appliquée</h3>
+<p>Port-Cartier–Sept-Îles, 2026, secteur 31 : le rapport imprime un total de 1 orignal, mais 0 par sexe, 0 % de succès et aucune récolte
+par période. Le total de la réserve et le sommaire de la saison donnent 23 orignaux, ce qui confirme 0 pour ce secteur.</p>
+</div>
+<p class="note">Ce site n'est pas affilié à la Sépaq. Il réorganise des documents publics pour faciliter la comparaison ;
+les tarifs, les modalités d'inscription et les secteurs offerts doivent être confirmés sur sepaq.com.</p>
+
+</main>
+<footer class="site-footer"><div class="inner">
+<p>Site indépendant, non affilié à la Sépaq. Les données proviennent des documents publics publiés par la Sépaq sur
+<a href="https://www.sepaq.com/fr/destinations/cartes-documents">sepaq.com</a> : statistiques de chasse à l'orignal
+par réserve (saisons 2023 à 2026), sommaire de participation au tirage (2024 et 2025) et cartes des secteurs de chasse.
+Vérifiez toujours l'information auprès de la Sépaq avant de planifier un séjour.</p>
+<p>Généré le 3 décembre 2026.</p>
+</div></footer>
+<script>
+document.querySelectorAll('table.sortable').forEach(t => {
+  t.querySelectorAll('thead th').forEach((th, i) => th.addEventListener('click', () => {
+    const asc = !th.classList.contains('asc');
+    t.querySelectorAll('thead th').forEach(h => h.classList.remove('asc', 'desc'));
+    th.classList.add(asc ? 'asc' : 'desc');
+    const body = t.tBodies[0];
+    const key = r => { const c = r.cells[i]; const v = c.dataset.v ?? c.textContent.trim();
+      const n = parseFloat(v); return isNaN(n) ? v.toLowerCase() : n; };
+    [...body.rows].sort((a, b) => { const x = key(a), y = key(b);
+      if (typeof x !== typeof y) return typeof x === 'number' ? -1 : 1;
+      return (x < y ? -1 : x > y ? 1 : 0) * (asc ? 1 : -1); }).forEach(r => body.appendChild(r));
+  }));
+});
+document.querySelectorAll('[data-filter]').forEach(inp => {
+  const t = document.getElementById(inp.dataset.filter);
+  const run = () => { const q = inp.value.trim().toLowerCase();
+    let n = 0; [...t.tBodies[0].rows].forEach(r => { const ok = !q || r.textContent.toLowerCase().includes(q);
+      r.hidden = !ok; n += ok; });
+    const out = document.getElementById(inp.dataset.filter + '-count'); if (out) out.textContent = n; };
+  inp.addEventListener('input', run);
+});
+</script>
+</body>
+</html>
