@@ -4,7 +4,7 @@ Static French website built from `sepaq_moose.duckdb`. It is generated into `../
 
 ## Rebuild
 
-After reloading the database (`loader/load_sepaq_moose.py`, then `load_season_summary.py` and `load_draw_odds.py`):
+After reloading the database (`loader/load_sepaq_moose.py`, then `load_season_summary.py`, `load_draw_odds.py` and `load_other_reserves.py` for Duchénier and Dunière):
 
 ```bash
 python site_src/build_site.py --db sepaq_moose.duckdb --out site
@@ -16,7 +16,7 @@ Needs Python 3.9+ and `duckdb`.
 
 - `build_site.py`: the generator (pages, French labels, accommodation grouping, sector-to-map matching).
 - `style.css`: the stylesheet, copied into the output. Colours and fonts follow sepaq.com's palette (greens, warm greys, Poppins/Inter); no Sépaq logo is used, and every page says the site is unofficial.
-- `maps.json`: the moose map documents listed on each reserve's "Cartes et documents" page (category Chasse), read on 2026-12-03. `sectors` holds the sector part of each `<CODE>_Orignal_Secteur_<sectors>.pdf` file; `extra` holds the general map, KML file and other reserve-wide documents. Refresh it when Sépaq publishes new maps. The listing pages show 20 documents at a time, so read every `&page=N`.
+- `maps.json`: the moose map documents listed on each reserve's "Cartes et documents" page (category Chasse), read on 2026-12-03. `sectors` holds the sector part of each `<CODE>_Orignal_Secteur_<sectors>.pdf` file; `extra` holds the general map, KML file and other reserve-wide documents. `sector_urls` lists full map URLs for the two reserves not run by Sépaq (Duchénier, from terfa.ca; Dunière, from duniere.com), matched to a zone or sector by its exact label. Refresh it when new maps are published. The listing pages show 20 documents at a time, so read every `&page=N`.
 
 ## Sector matching
 
